@@ -1,0 +1,361 @@
+# GroundCheck: Source-Grounded MCQ & Distractor Verifier
+
+Project context for Claude Code. Read this whole file before doing any work.
+
+---
+
+## 1. The hackathon (hard facts)
+
+- **Event:** NEXTGEN AI Hackathon 2026, Block 34 (Room 34-413), LPU. **30 Nov – 1 Dec 2026.**
+- **Problem statement #08 (theme: AI for Education):** Source-Grounded MCQ & Distractor Verifier.
+  - Real-world problem: auto-generated practice quizzes often hallucinate facts or include obviously wrong
+    multiple-choice distractors that fail to test real understanding.
+  - What to build:
+    1. PDF / textbook chapter ingestion.
+    2. Map each MCQ back to its exact supporting source passage (**page + span**).
+    3. Score distractor plausibility (**semantic similarity without being identical, length/grammar parity**).
+    4. Flag ungrounded or weak questions.
+  - Suggested free stack: `pdfplumber`, `sentence-transformers`, `scikit-learn`, `Streamlit`.
+- **Rule:** every solution must be built on **Generative AI, Agentic AI, or Multi-Agent Systems**.
+  So the project is not only a scorer: AI agents generate MCQs, verify them, and fix the weak ones.
+- **Rule:** all core development happens during build hours. Pre-built projects = disqualification.
+  Write all code fresh during the event. Libraries and pretrained models are fine (declare them in the README).
+- **Free resource:** 1 lakh Gemini API tokens per participant. Use Gemini as the LLM.
+
+### Schedule
+| When | What |
+|---|---|
+| Day 1, 10:30 | Build Phase 1 |
+| Day 1, 13:00–14:00 | Lunch |
+| Day 1, 14:00 | Build Phase 2 |
+| Day 1, 15:00 | **Mentor & judge check-in** (show something working) |
+| Day 1, 17:00 | **Day 1 progress update** |
+| Day 2, 09:00 | Build Phase 3 |
+| Day 2, 11:00 | **First Evaluation (20% of score)** |
+| Day 2, **13:00** | **SUBMISSION DEADLINE**: GitHub repo + README + deck (max 15 slides) |
+| Day 2, afternoon | **Final Evaluation (80%)**: 5 min presentation + live demo, 5 min Q&A |
+
+### Judging criteria (design every decision around these)
+| Weight | Criterion | How we win it |
+|---|---|---|
+| 20% | Technical Implementation | Real pipeline: ingestion → retrieval → NLI entailment → distractor features → agent fix loop. Measured accuracy on a labeled test set. |
+| 20% | Demo & Presentation | One clean 5-minute story: upload chapter → bad quiz gets flagged → agent fixes it → re-verified green. |
+| 15% | Problem Relevance & Impact | Teachers / ed-tech platforms can trust AI quizzes; every answer has a page citation. |
+| 15% | Innovation | Verify-then-fix multi-agent loop; "ambiguous question" detection (a distractor that is ALSO true per the source). |
+| 15% | AI-Assisted Dev & Documentation | Good README, this CLAUDE.md, `docs/AI_USAGE.md` log of how AI tools were used. |
+| 15% | User Experience | Streamlit app with color badges, highlighted source passage, one-click export. |
+
+---
+
+## 2. Who I am and how to work with me
+
+- I am a beginner. This is my first project of this kind. Explain new words simply (one line each).
+- Time is very short (about 26 hours in total). **Working code first, perfect code later.**
+- Build in small steps. After each step: run it, show me it works, then commit with Git.
+- When you change a file, tell me in 2-3 lines what changed and why.
+- Keep the app **runnable at all times**. Never leave it broken before a check-in or an evaluation.
+- If a step takes much longer than planned, tell me and suggest what to cut (see the "cut list" in section 9).
+- Never commit `.env` or API keys.
+
+---
+
+## 3. The solution in one picture
+
+```
+           ┌──────────────────────── Streamlit app (app.py) ───────────────────────┐
+           │ 1 Upload PDF   2 Upload MCQs (JSON/CSV)  OR  "Generate MCQs with AI"    │
+           └──────────────────────────────────────────────────────────────────────┘
+                     │                                   │
+                     ▼                                   ▼
+   INGEST (pdfplumber)                       GENERATOR AGENT (Gemini)
+   pages → text → passages                   writes MCQs from passages
+   each passage: page, char start/end        (each with the passage id it used)
+                     │                                   │
+                     ▼                                   │
+   EMBED (sentence-transformers)                         │
+   one vector per passage + per sentence                 │
+                     └──────────────┬────────────────────┘
+                                    ▼
+                 GROUNDING VERIFIER AGENT (no LLM needed)
+                 question + correct answer → retrieve top passages
+                 → best sentence = exact page + span → NLI "is it entailed?"
+                 → grounding score + flags (UNGROUNDED / WEAK / AMBIGUOUS)
+                                    ▼
+                 DISTRACTOR CRITIC AGENT (no LLM needed)
+                 per wrong option: similarity to the key (not too far, not identical),
+                 on-topic score, length parity, grammar parity, "also true?" check
+                 → plausibility score 0-100 + flags
+                                    ▼
+                 FIXER AGENT (Gemini)  ── only for flagged questions
+                 rewrites the question / replaces weak distractors,
+                 given the exact source passage and the list of problems
+                                    │
+                                    └──► back to the GROUNDING + DISTRACTOR agents (max 2 rounds)
+                                    ▼
+                 REPORT: table with badges, source highlight, before/after, export JSON/CSV
+```
+
+**Why this design:**
+- The **verifiers are deterministic** (embeddings + NLI + rules). They do not hallucinate, so they can be trusted
+  to judge LLM output. Judges will like that the "checker" is not just another LLM.
+- **Gemini** is used where creativity is needed: generating and fixing. That covers "Generative AI".
+- The **generate → verify → fix → re-verify loop** with separate roles covers "Agentic / Multi-Agent".
+- Everything works **offline without Gemini** except generate/fix. This is a safety net if the Wi-Fi or API fails during the demo.
+
+---
+
+## 4. Tech stack
+
+| Part | Tool | Why |
+|---|---|---|
+| Language | Python 3.13 (already installed) | All suggested libraries are Python |
+| PDF reading | `pdfplumber` | Gives text per page (page numbers for citations) |
+| Embeddings | `sentence-transformers`, model `all-MiniLM-L6-v2` | Small (~90 MB), fast on CPU, good semantic similarity |
+| Entailment (NLI) | `sentence-transformers` `CrossEncoder`, model `cross-encoder/nli-deberta-v3-small` | Says if a passage *supports* a statement; much stronger than similarity alone. **Check the label order on the model card** (contradiction / entailment / neutral). |
+| ML utilities | `scikit-learn` | `cosine_similarity`, `TfidfVectorizer` (lexical overlap), `LogisticRegression` + `classification_report` for evaluation |
+| Fuzzy text match | `rapidfuzz` | Find exact span offsets of a sentence inside the page text |
+| LLM | Gemini via `google-genai` SDK | Free tokens from the hackathon. Model name goes in `.env` (`GEMINI_MODEL`), take the current one from Google AI Studio |
+| UI | `streamlit` | Fast web UI in pure Python |
+| Config | `python-dotenv` | Reads `GEMINI_API_KEY` from `.env` |
+
+`requirements.txt`:
+```
+pdfplumber
+sentence-transformers
+scikit-learn
+streamlit
+rapidfuzz
+google-genai
+python-dotenv
+pandas
+numpy
+```
+
+---
+
+## 5. Folder structure
+
+```
+mcq-verifier/
+  CLAUDE.md               this file
+  README.md               for judges (problem, solution, AI tools, libraries, how to run, results)
+  requirements.txt
+  .env.example            GEMINI_API_KEY=  GEMINI_MODEL=
+  .gitignore              .env, .venv/, __pycache__/, *.pyc, .cache/
+  app.py                  Streamlit UI (the only entry point: streamlit run app.py)
+  core/
+    models.py             dataclasses: Passage, MCQ, GroundingResult, DistractorResult, QuestionReport
+    ingest.py             PDF → pages → passages (page, start, end, text)
+    embed.py              load models once (cached), encode texts
+    grounding.py          retrieve + exact span + NLI → GroundingResult
+    distractors.py        features + plausibility score → DistractorResult per option
+    scoring.py            thresholds, flags, overall verdict per question
+  agents/
+    llm.py                one Gemini helper: ask_json(prompt, schema) with retry
+    generator.py          GeneratorAgent: passages → MCQs (with source passage id)
+    fixer.py              FixerAgent: flagged MCQ + problems + passage → improved MCQ
+    orchestrator.py       run_pipeline(): verify all → fix flagged → re-verify (max 2 rounds)
+  eval/
+    labeled_mcqs.json     ~30 hand-labeled MCQs (good + planted bad ones) for the sample chapter
+    run_eval.py           runs the verifier, prints precision/recall per flag
+  data/samples/
+    chapter.pdf           one free textbook chapter (e.g. an NCERT science chapter)
+    sample_mcqs.json      demo quiz: some good, some deliberately bad
+  docs/
+    AI_USAGE.md           how AI tools (Claude Code, Gemini) were used during development
+    deck_outline.md       slide plan
+```
+
+---
+
+## 6. Data formats
+
+### MCQ input (JSON)
+```json
+[
+  {
+    "id": "q1",
+    "question": "Which organelle is known as the powerhouse of the cell?",
+    "options": ["Mitochondria", "Ribosome", "Golgi apparatus", "Nucleus"],
+    "answer_index": 0
+  }
+]
+```
+CSV is also accepted: columns `id, question, option_a, option_b, option_c, option_d, answer` (answer = A/B/C/D).
+
+### Passage
+```python
+Passage(id="p12", page=4, start=1032, end=1488, text="...")   # start/end = character offsets in that page's text
+```
+
+### Report per question (also the export format)
+```json
+{
+  "id": "q1",
+  "verdict": "PASS | WARN | FAIL",
+  "grounding": {
+    "score": 0.87, "page": 4, "span": [1210, 1302],
+    "evidence": "Mitochondria are known as the powerhouse of the cell ...",
+    "entailment": 0.94
+  },
+  "distractors": [
+    {"option": "Ribosome", "plausibility": 72, "similarity_to_key": 0.48, "on_topic": 0.61,
+     "length_ratio": 0.9, "grammar_ok": true, "also_true": false, "flags": []}
+  ],
+  "flags": ["WEAK_DISTRACTOR"],
+  "fixed_version": null
+}
+```
+
+---
+
+## 7. The algorithms (exact rules; thresholds are starting points, tune them on eval/)
+
+### 7.1 Ingestion (`core/ingest.py`)
+1. `pdfplumber.open(path)`, for each page `page.extract_text()` (keep page numbers starting at 1).
+2. Clean up: join words broken by a hyphen at the end of a line, collapse extra spaces. Keep the cleaned page text,
+   because span offsets refer to it.
+3. Split each page into sentences (simple regex on `. ! ?` followed by a space and a capital letter is good enough).
+4. Passages = windows of **3 sentences with 1 sentence overlap**, never crossing pages. Store page + start/end offsets.
+5. Skip pages with almost no text and warn "scanned PDF? no text found" (OCR is out of scope).
+
+### 7.2 Grounding (`core/grounding.py`)
+1. **Claim** = question + correct answer turned into one sentence. Simple version: `f"{question} {answer}"`.
+   (Optional upgrade: ask Gemini once per question to write it as a statement; cache the result.)
+2. **Retrieve:** cosine similarity between the claim embedding and all passage embeddings → top 5 passages.
+3. **Exact span:** inside the top passages, score each sentence against the claim; the best sentence (plus a neighbor
+   if that raises the score) = evidence. Use its page and character offsets. Use `rapidfuzz` only if offsets drift.
+4. **NLI check:** `CrossEncoder.predict([(evidence, claim)])` → softmax → entailment probability.
+5. `grounding_score = 0.4 * retrieval_cosine + 0.6 * entailment_prob`
+   - `>= 0.60` → grounded
+   - `0.40 – 0.60` → flag `WEAK_GROUNDING`
+   - `< 0.40` → flag `UNGROUNDED` (likely hallucinated; it is not in the chapter)
+   - contradiction prob `> 0.5` → flag `CONTRADICTED` (the source says something else: the answer key is wrong)
+
+### 7.3 Distractor plausibility (`core/distractors.py`)
+For each wrong option `d`, with key `k`, question `q`, and evidence passage `e`:
+
+| Feature | How | Good range | Flag if bad |
+|---|---|---|---|
+| `similarity_to_key` | cosine(emb(d), emb(k)) | 0.30 – 0.85 | `> 0.90` → `NEAR_DUPLICATE`; `< 0.20` → `TOO_OBVIOUS` |
+| `lexical_overlap` | sklearn TF-IDF cosine (d, k) | < 0.8 | `>= 0.8` → `NEAR_DUPLICATE` (same words) |
+| `on_topic` | cosine(emb(q + " " + d), emb(e)) | > 0.30 | `< 0.20` → `OFF_TOPIC` |
+| `length_ratio` | min(words)/max(words) of d vs k | > 0.5 | `< 0.5` → `LENGTH_CUE` |
+| `grammar_ok` | same type as key (number vs text), same plural ending, same capitalization style, article fit ("an" + vowel sound) | true | false → `GRAMMAR_CUE` |
+| `also_true` | NLI(e, q + " " + d) entailment prob | < 0.5 | `>= 0.5` → `AMBIGUOUS` (two correct answers!) |
+
+`plausibility (0–100)` = weighted sum of the features turned into 0–1 "goodness" values
+(start: similarity 35%, on-topic 25%, length 15%, grammar 15%, lexical 10%), minus a big penalty if `also_true`.
+A distractor below **40** → `WEAK_DISTRACTOR`.
+
+Question-level checks:
+- Key is the **longest option by more than 1.5×** of the others → `LONGEST_ANSWER_CUE`.
+- Options contain "all of the above" / "none of the above" → `META_OPTION` (warning only).
+- Two options nearly identical to each other → `DUPLICATE_OPTIONS`.
+
+### 7.4 Verdict (`core/scoring.py`)
+- **FAIL:** UNGROUNDED, CONTRADICTED, AMBIGUOUS, or DUPLICATE_OPTIONS
+- **WARN:** WEAK_GROUNDING, or any distractor flag
+- **PASS:** nothing flagged
+- Quiz score = % of PASS questions; show a summary bar at the top of the report.
+
+### 7.5 Agents (`agents/`)
+- `llm.py`: `ask_json(prompt, schema)` → calls Gemini with JSON output; retries 3 times with 1 s / 2 s waits on
+  rate-limit or server errors; raises a clear error otherwise. Count tokens used (we have 1 lakh, so show usage in the sidebar).
+- **GeneratorAgent:** for N chosen passages, prompt: "Write 1 MCQ answerable ONLY from this passage, 4 options,
+  plausible distractors of the same type and length as the answer. Return JSON." Store `source_passage_id`.
+  Mix in 2–3 deliberately weak questions **only in demo mode** if needed. Usually Gemini makes some weak ones by itself.
+- **FixerAgent:** input = MCQ + list of flags (in plain words) + the evidence passage. Prompt: fix only the listed problems,
+  keep the answer supported by the passage, return JSON. Then the **orchestrator re-verifies**. Stop after 2 rounds;
+  keep the best version; show "before → after" in the UI.
+- Never let the LLM decide PASS/FAIL. Only the verifiers do that.
+
+### 7.6 Evaluation (`eval/`): this is what makes "Technical Implementation" convincing
+1. Pick the sample chapter. Hand-write ~30 MCQs: ~12 good, plus planted bad ones:
+   hallucinated fact (not in the chapter), wrong answer key, a distractor that is also true, a silly distractor,
+   a near-duplicate option, a much longer correct answer, a grammar mismatch.
+2. Label each with the expected flags.
+3. `run_eval.py` → per-flag precision/recall + overall accuracy of the PASS/FAIL verdict (`sklearn.metrics`).
+4. Use the results to tune the thresholds. Put the final numbers in the README and on one slide.
+5. Stretch: train a `LogisticRegression` on the distractor features from the labeled set to learn the weights,
+   and compare it against the hand-set weights.
+
+---
+
+## 8. Build plan (timeline)
+
+Mark each item `[x]` when done. Commit after every item.
+
+### Day 1: 30 Nov
+**Phase 1 (until 13:00): setup + ingestion**
+- [ ] Install Git (`winget install Git.Git`, then restart the terminal), make the GitHub repo (public at submission time).
+- [ ] `python -m venv .venv`, activate, `pip install -r requirements.txt` (the first model download takes a few minutes, so start it early).
+- [ ] `.gitignore`, `.env.example`, folder skeleton, `streamlit run app.py` shows a title page.
+- [ ] Download one sample chapter PDF (a free NCERT chapter works well) into `data/samples/`.
+- [ ] `ingest.py`: PDF → passages; show the passage count + a page preview in Streamlit.
+
+**Phase 2 (14:00–17:00): grounding + distractors**
+- [ ] `embed.py` with `@st.cache_resource` so models load once.
+- [ ] `grounding.py` retrieval + exact span + NLI. **For the 15:00 mentor check-in:** upload PDF + 3 MCQs → page number + highlighted evidence + score.
+- [ ] `distractors.py` all features + plausibility + flags.
+- [ ] `scoring.py` verdicts; report table with green/amber/red badges.
+- [ ] Write `data/samples/sample_mcqs.json` (demo quiz with good + bad questions).
+- [ ] **17:00 progress update:** full offline verifier working end to end.
+
+**Evening:**
+- [ ] `agents/llm.py` + GeneratorAgent ("Generate quiz from this chapter" button).
+- [ ] FixerAgent + orchestrator loop; before/after view.
+- [ ] `eval/labeled_mcqs.json` + `run_eval.py`; tune the thresholds.
+- [ ] Export report (JSON + CSV download buttons).
+
+### Day 2: 1 Dec
+**Phase 3 (09:00–11:00): polish for the First Evaluation**
+- [ ] UI polish: summary metrics at the top, expanders per question, highlighted span, sidebar token usage.
+- [ ] Error handling: no text in the PDF, bad MCQ file, Gemini down (show a message; the offline verify still works).
+- [ ] README draft (see section 10). **App must be demo-ready by 10:45.**
+
+**11:00–13:00: submission**
+- [ ] Fix what the first-evaluation judges pointed out.
+- [ ] Final eval numbers in the README.
+- [ ] Deck (≤ 15 slides), `docs/AI_USAGE.md`.
+- [ ] Record a 2-minute backup demo video (in case of live failure).
+- [ ] Repo public, final push, **submit before 13:00**.
+
+**Afternoon:** rehearse the 5-minute demo twice; prepare Q&A answers (section 11).
+
+---
+
+## 9. Cut list (if time runs out, drop from the top first)
+1. LogisticRegression learned weights (keep the hand-set weights)
+2. Gemini "claim as statement" upgrade
+3. CSV input (keep JSON only)
+4. Generator agent (keep upload + fixer)
+5. Fixer re-verify loop (fix once, show it)
+
+**Never cut:** ingestion with page numbers, exact span evidence, distractor scoring, flags, the eval numbers, a working demo.
+
+---
+
+## 10. README must contain (submission requirement)
+Problem · solution (diagram from section 3) · features · **AI tools used** (Gemini for generation/fixing,
+sentence-transformers MiniLM, DeBERTa NLI cross-encoder, Claude Code for development) · **existing APIs, datasets,
+libraries** (all from section 4 + the textbook source and its license) · how to run (3 commands) · evaluation results
+table · screenshots · limitations (scanned PDFs, English only, thresholds tuned on one chapter) · future work · team.
+
+## 11. Demo script (5 min) and Q&A prep
+1. (30 s) Problem: an AI quiz with a hallucinated question and a silly distractor. Who gets hurt: students learn wrong facts.
+2. (60 s) Upload the chapter, upload the quiz → report: 6 PASS, 2 WARN, 2 FAIL.
+3. (60 s) Open a FAIL: "UNGROUNDED, not in the chapter". Open an AMBIGUOUS one: two options are true, with both source sentences shown.
+4. (60 s) Open a WARN: distractor "Banana" is TOO_OBVIOUS + LENGTH_CUE → click **Fix with AI** → re-verified → PASS, with the page citation.
+5. (30 s) Eval numbers on 30 labeled questions. (30 s) Impact + future work.
+
+Likely judge questions: Why not just ask an LLM to check? (it hallucinates too; our checker is grounded and
+repeatable) · How did you pick the thresholds? (labeled eval set) · What about scanned PDFs / other languages? (OCR
+and a multilingual model are future work) · Cost? (verification is free and offline; only generate/fix uses tokens).
+
+---
+
+## 12. Progress log
+(Claude: update this at the end of each work session: what is done, what is next, any known bugs.)
+
+- 2026-11-30: Plan written. No code yet. Next: Phase 1 setup.

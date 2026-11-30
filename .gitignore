@@ -1,0 +1,14 @@
+# secrets - never commit
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# model / app caches
+.cache/
+.streamlit/secrets.toml
+
+# sample textbook PDFs (copyrighted + large) - download link is in the README
+data/samples/*.pdf
