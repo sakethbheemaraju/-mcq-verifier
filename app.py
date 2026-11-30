@@ -11,19 +11,14 @@ import streamlit as st
 from agents import llm
 from agents.generator import generate_quiz, to_json_list
 from core.grounding import ChapterIndex, ground_all
+from core.distractors import analyse_all
+from core.scoring import FAIL_FLAGS, FLAG_HELP, trust_score, verdicts
 from core.ingest import ingest
 from core.quiz import QuizError, load_quiz
 
 SAMPLE_PDF = Path("data/samples/chapter.pdf")
 SAMPLE_QUIZ = Path("data/samples/sample_mcqs.json")
 
-FLAG_HELP = {
-    "UNGROUNDED": "No supporting text found in the chapter. The fact may be made up.",
-    "WEAK_GROUNDING": "Only weak support found. Check this question by hand.",
-    "CONTRADICTED": "The chapter says something different. The answer key is probably wrong.",
-    "WRONG_KEY": "The chapter supports a different option than the answer key.",
-}
-BAD_FLAGS = {"UNGROUNDED", "CONTRADICTED", "WRONG_KEY"}
 
 st.set_page_config(page_title="GroundCheck", page_icon="✅", layout="wide")
 
@@ -153,36 +148,79 @@ with st.expander(f"{len(mcqs)} questions loaded: preview"):
         st.markdown(f"**{m.id}.** {m.question}")
         st.markdown(" · ".join(f"**{o} ✔**" if i == m.answer_index else o for i, o in enumerate(m.options)))
 
-# ---- 3. Grounding -----------------------------------------------------------
-st.header("3. Source check")
-if not st.button("Check every answer against the chapter", type="primary"):
+# ---- 3. Verify -------------------------------------------------------------
+st.header("3. Verify")
+st.caption("Every answer is checked against the chapter, and every wrong option is checked for being a fair trap.")
+if st.button("Check every answer against the chapter", type="primary"):
+    st.session_state.checked_for = (hash(pdf_bytes), tuple(m.id + m.question for m in mcqs))
+if st.session_state.get("checked_for") != (hash(pdf_bytes), tuple(m.id + m.question for m in mcqs)):
     st.stop()
 
 index = build_index(pdf_bytes)
 passage_by_id = {p.id: p for p in passages}
-with st.spinner("Finding the evidence for every answer..."):
+with st.spinner("Finding the evidence for every answer and scoring every option..."):
     results = ground_all(mcqs, index)
+    reports = verdicts(mcqs, results, analyse_all(mcqs, results, index))
 
-grounded = sum(1 for r in results if not r.flags)
-c1, c2, c3 = st.columns(3)
-c1.metric("Grounded", f"{grounded} / {len(mcqs)}")
-c2.metric("Weak", sum(1 for r in results if "WEAK_GROUNDING" in r.flags))
-c3.metric("Failed (made up / wrong key)", sum(1 for r in results if BAD_FLAGS & set(r.flags)))
+# ---- report card ------------------------------------------------------------
+n = len(reports)
+n_pass = sum(r.verdict == "PASS" for r in reports)
+n_warn = sum(r.verdict == "WARN" for r in reports)
+n_fail = sum(r.verdict == "FAIL" for r in reports)
+trust = trust_score(reports)
 
-for mcq, r in zip(mcqs, results):
-    badge = "✅" if not r.flags else ("⚠️" if r.flags == ["WEAK_GROUNDING"] else "❌")
-    label = f"{badge} {mcq.id}: {mcq.question}  ·  score {r.score:.2f}"
-    with st.expander(label, expanded=bool(r.flags)):
-        for flag in r.flags:
-            msg = f"**{flag}**: {FLAG_HELP[flag]}"
+st.subheader("Quiz report card")
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("Trust score", f"{trust:.0f}%", help="(PASS + half of WARN) / all questions")
+c2.metric("🟢 Pass", n_pass)
+c3.metric("🟡 Check", n_warn)
+c4.metric("🔴 Fail", n_fail)
+if n_fail == 0 and trust >= 80:
+    st.success("✅ **GroundCheck Verified**: every answer is backed by the chapter and no question failed.")
+elif n_fail:
+    st.error(f"❌ **Not ready for students**: {n_fail} question(s) failed. Fix or remove them before use.")
+else:
+    st.warning("⚠️ **Usable with care**: no failures, but some questions need a teacher's look.")
+
+all_flags = [f for r in reports for f in r.flags]
+if all_flags:
+    counts = {f: all_flags.count(f) for f in dict.fromkeys(all_flags)}
+    st.caption("Problems found: " + " · ".join(f"{f.replace('_', ' ').lower()} × {c}" for f, c in counts.items()))
+
+# ---- per question -----------------------------------------------------------
+BADGE = {"PASS": "🟢", "WARN": "🟡", "FAIL": "🔴"}
+for mcq, rep in zip(mcqs, reports):
+    r = rep.grounding
+    label = f"{BADGE[rep.verdict]} {rep.verdict} · {mcq.id}: {mcq.question}  ·  quality {rep.quality:.0f}/100"
+    with st.expander(label, expanded=rep.verdict != "PASS"):
+        for flag in rep.flags:
+            msg = f"**{flag.replace('_', ' ').title()}**: {FLAG_HELP.get(flag, flag)}"
             if flag == "WRONG_KEY" and r.better_option is not None:
                 msg += f" The chapter supports **{mcq.options[r.better_option]}**, not **{mcq.answer}**."
-            (st.warning if flag == "WEAK_GROUNDING" else st.error)(msg)
+            bad_opts = [d.option for d in rep.distractors if flag in d.flags]
+            if bad_opts:
+                msg += " → " + ", ".join(f"*{o}*" for o in bad_opts)
+            (st.error if flag in FAIL_FLAGS else st.warning)(msg)
 
-        st.markdown("**How strongly the evidence supports each option:**")
+        rows = []
+        dist = {d.index: d for d in rep.distractors}
         for i, (option, support) in enumerate(zip(mcq.options, r.option_support)):
-            tag = "  ← answer key" if i == mcq.answer_index else ""
-            st.progress(min(max(support, 0.0), 1.0), text=f"{option}: {support:.2f}{tag}")
+            d = dist.get(i)
+            rows.append({
+                "Option": option,
+                "": "✔ answer key" if i == mcq.answer_index else "",
+                "Book supports it": round(support, 2),
+                "Believable as a trap (0-100)": None if d is None else d.plausibility,
+                "Problems": "" if d is None else ", ".join(f.replace("_", " ").lower() for f in d.flags),
+            })
+        st.dataframe(
+            rows, hide_index=True, width="stretch",
+            column_config={
+                "Book supports it": st.column_config.ProgressColumn(min_value=0.0, max_value=1.0, format="%.2f"),
+                "Believable as a trap (0-100)": st.column_config.ProgressColumn(min_value=0, max_value=100, format="%.0f"),
+            },
+        )
+
         if mcq.source_passage and mcq.source_passage in passage_by_id:
             cited = passage_by_id[mcq.source_passage]
             same = cited.page == r.page and cited.start <= r.end and r.start <= cited.end
@@ -193,9 +231,10 @@ for mcq, r in zip(mcqs, results):
             )
             if mcq.explanation:
                 st.caption(f"Generator's reason: {mcq.explanation}")
-        st.markdown(f"**Best evidence:** page {r.page}, characters {r.start}–{r.end}")
-        st.markdown(highlight(index.pages[r.page].text, r.start, r.end), unsafe_allow_html=True)
-        st.caption(
-            f"similarity {r.similarity:.2f} · supports {r.entailment:.2f} · "
-            f"contradicts {r.contradiction:.2f} · score = 0.4 × similarity + 0.6 × supports"
-        )
+        if r.evidence:
+            st.markdown(f"**Best evidence:** page {r.page}, characters {r.start}–{r.end}")
+            st.markdown(highlight(index.pages[r.page].text, r.start, r.end), unsafe_allow_html=True)
+            st.caption(
+                f"similarity {r.similarity:.2f} · supports {r.entailment:.2f} · "
+                f"contradicts {r.contradiction:.2f} · grounding score {r.score:.2f} = 0.4 × similarity + 0.6 × supports"
+            )

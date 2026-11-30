@@ -380,3 +380,12 @@ and a multilingual model are future work) · Cost? (verification is free and off
   Prompt: answer must be stated in the passage (no "why" questions). Now ~4-10 s per 8-question quiz, 7-8/8 grounded.
   - Checker noise still to fix: "In laboratories, ... called?" -> false CONTRADICTED; exercise true/false lines
     ("Distillation can be used ... same boiling point") get picked as evidence -> exclude exercise text from evidence.
+- 2026-11-30 16:20: **Step 4 DONE: distractor critic + verdicts + report card.** core/distractors.py, core/scoring.py,
+  QuestionReport/DistractorReport in models.py, app section "3. Verify" with trust score, PASS/WARN/FAIL badges, option table.
+  Checker fixes: exercise lines never used as evidence (is_exercise_text), more claim shapes ("what is X called",
+  "In labs, ...", "which of the following is", "what is X composed of", drop "according to the passage").
+  Measured lessons (see distractors.py docstring): MiniLM similarity is low for single science terms -> TOO_OBVIOUS needs
+  not-in-chapter + off-topic; NLI fooled by list sentences -> AMBIGUOUS only when option named in evidence, WARN not FAIL;
+  duplicates use rapidfuzz ordered ratio + same content words. Sample quiz: 8 PASS (q1 WARN: "Both..." meta option),
+  4 FAIL as planted, q13 WARN TOO_OBVIOUS. Regression: python eval/check_quiz.py [files]; Gemini quizzes in eval/generated/.
+  - Next: agent timeline, coverage map, then FixerAgent; then eval labeled set.

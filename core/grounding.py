@@ -35,6 +35,24 @@ class Sentence:
     start: int
     end: int
     text: str
+    evidence_ok: bool = True   # False for exercise lines: questions, numbered tasks, true/false statements
+
+
+_EXERCISE_START = re.compile(r"^\s*(\d{1,2}\.\s|assertion\b|reason\b|\(?[A-D]\)\s)", re.I)
+_LIST_ITEM = re.compile(r"^\s*\((?:i{1,3}|iv|v|vi{0,3}|ix|x|[a-h])\)\s", re.I)
+_TF_CONTEXT = re.compile(r"true or false|assertion|correct the false|choose the correct|which of the following", re.I)
+
+
+def is_exercise_text(sentence: str, text_before: str) -> bool:
+    """Exercise lines must never be used as proof: they are questions for students, and true/false
+    statements are often deliberately FALSE ("Distillation can separate liquids with the same boiling point")."""
+    if "?" in sentence:
+        return True                                   # a question proves nothing
+    if _EXERCISE_START.match(sentence):
+        return True                                   # "6. State whether ...", "Assertion (A): ..."
+    if _LIST_ITEM.match(sentence) and _TF_CONTEXT.search(text_before[-600:]):
+        return True                                   # "(ii) ..." right after "True or False" / "Choose the correct option"
+    return False
 
 
 class ChapterIndex:
@@ -48,14 +66,16 @@ class ChapterIndex:
         self.sentences: list[Sentence] = []
         for page in pages:
             for s, e in split_sentences(page.text):
-                self.sentences.append(Sentence(page.number, s, e, page.text[s:e]))
+                text = page.text[s:e]
+                ok = not is_exercise_text(text, page.text[:s])
+                self.sentences.append(Sentence(page.number, s, e, text, ok))
         self.sentence_vecs = encode([s.text for s in self.sentences])
 
     def sentences_in(self, passage: Passage) -> list[int]:
         """Indexes of the sentences that lie inside a passage."""
         return [
             i for i, s in enumerate(self.sentences)
-            if s.page == passage.page and s.start >= passage.start and s.end <= passage.end
+            if s.page == passage.page and s.start >= passage.start and s.end <= passage.end and s.evidence_ok
         ]
 
 
@@ -72,12 +92,42 @@ def claims_for(question: str, option: str) -> list[str]:
     a = option.strip()
     out = []
 
+    # "..., according to the passage?" adds nothing for the checker: drop it
+    q = re.sub(r",?\s*(?:according to|as (?:given|stated|described) in) the (?:passage|text|chapter|paragraph)\b",
+               "", q, flags=re.I).strip()
+
+    # "In laboratories, what is X called?" -> claims for "what is X called?" + "in laboratories" at the end
+    m = re.match(r"^((?:in|for|during|according to|in a|in an|in the)\s[^,?]{2,60}),\s*(.+)$", q, re.I)
+    if m:
+        rest = m.group(2)
+        for c in claims_for(rest[0].upper() + rest[1:], a):
+            if not c.endswith("?") and c.endswith("."):
+                out.append(f"{c[:-1]} {m.group(1)[0].lower()}{m.group(1)[1:]}.")
+
     if re.search(r"_{3,}", q):                                    # fill in the blank
         out.append(re.sub(r"_{3,}", a, q, count=1))
     if q.endswith(":"):                                           # "Alum acts as a:" -> "Alum acts as a Coagulant."
         out.append(f"{q[:-1].strip()} {a}.")
 
     body = q.rstrip("?").strip()
+    # "What is the process of forming crystals called?" -> "The process of forming crystals is called Crystallization."
+    # "What are mixtures called in which particles settle?" -> "Mixtures in which particles settle are called Suspensions."
+    m = re.match(r"^what\s+(is|are)\s+(.+?)\s+called\b(.*)$", body, re.I)
+    if m:
+        subject = (m.group(2) + m.group(3)).strip()
+        out.append(f"{subject[0].upper()}{subject[1:]} {m.group(1)} called {a}.")
+    # "What do you call X?" -> "X is called A."
+    m = re.match(r"^what\s+do\s+(?:you|we)\s+call\s+(.+)$", body, re.I)
+    if m:
+        out.append(f"{m.group(1)[0].upper()}{m.group(1)[1:]} are called {a}.")
+    # "Which of the following is an example of X?" -> "Butter is an example of X."
+    m = re.match(rf"^which\s+of\s+the\s+following\s+(?:\w+\s+)?{_AUX}\s+(.+)$", body, re.I)
+    if m:
+        out.append(f"{a} {m.group(1)} {m.group(2)}.")
+    # "What is brass composed of?" -> "Brass is composed of 80% copper and 20% zinc."
+    m = re.match(r"^what\s+(is|are)\s+(.+?)\s+(composed|made|made up|formed)\s+of$", body, re.I)
+    if m:
+        out.append(f"{m.group(2)[0].upper()}{m.group(2)[1:]} {m.group(1)} {m.group(3)} of {a}.")
     # "Which method is used to separate X?" -> "Centrifugation is used to separate X."
     m = re.match(rf"^(?:which|what)\s+(?:\w+\s+)?{_AUX}\s+(.+)$", body, re.I)
     if m:
@@ -88,7 +138,7 @@ def claims_for(question: str, option: str) -> list[str]:
         out.append(f"{a} {m.group(1)} {m.group(2)}.")
     # "What is the size range of particles in a colloid?" -> "The size range of particles in a colloid is 1 – 1000 nm."
     m = re.match(r"^what\s+(is|are)\s+(.+)$", body, re.I)
-    if m:
+    if m and not re.search(r"\bcalled\b", body, re.I):
         subject = m.group(2)
         out.append(f"{subject[0].upper()}{subject[1:]} {m.group(1)} {a}.")
     # "Milk is an example of which type of emulsion?" -> "Milk is an example of Oil-in-water emulsion."
@@ -115,10 +165,11 @@ def make_claim(mcq: MCQ) -> str:
 # ---------------------------------------------------------------------------
 def _evidence_options(index: ChapterIndex, i: int) -> list[tuple[int, int]]:
     """Sentence i alone, and joined with the sentence before / after it (same page only)."""
+    S = index.sentences
     options = [(i, i)]
-    if i > 0 and index.sentences[i - 1].page == index.sentences[i].page:
+    if i > 0 and S[i - 1].page == S[i].page and S[i - 1].evidence_ok:
         options.append((i - 1, i))
-    if i + 1 < len(index.sentences) and index.sentences[i + 1].page == index.sentences[i].page:
+    if i + 1 < len(S) and S[i + 1].page == S[i].page and S[i + 1].evidence_ok:
         options.append((i, i + 1))
     return options
 
@@ -142,7 +193,8 @@ def ground(mcq: MCQ, index: ChapterIndex) -> GroundingResult:
     passage_scores = index.passage_vecs @ claim_vec
     top_passages = np.argsort(-passage_scores)[:TOP_PASSAGES]
     candidate_ids = {i for p in top_passages for i in index.sentences_in(index.passages[p])}
-    candidate_ids |= set(np.argsort(-(index.sentence_vecs @ claim_vec))[:TOP_GLOBAL_SENTENCES].tolist())
+    global_order = np.argsort(-(index.sentence_vecs @ claim_vec)).tolist()
+    candidate_ids |= set([i for i in global_order if index.sentences[i].evidence_ok][:TOP_GLOBAL_SENTENCES])
     candidate_ids = sorted(candidate_ids)
     if not candidate_ids:
         return GroundingResult(0, 0, 0, 0, 0, 0, 0, "", ["UNGROUNDED"])

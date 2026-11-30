@@ -1,0 +1,106 @@
+[
+ {
+  "id": "g1",
+  "question": "Which method is commonly used to express the concentration of homogeneous mixtures?",
+  "options": [
+   "Mass by mass percentage",
+   "Mass by volume percentage",
+   "Volume by mass percentage",
+   "Mole fraction percentage"
+  ],
+  "answer_index": 0,
+  "source_passage": "p41",
+  "explanation": "The passage specifies that mass by mass percentage is commonly used to express the concentration of homogeneous mixtures."
+ },
+ {
+  "id": "g2",
+  "question": "What is crystallization used to separate in laboratory settings?",
+  "options": [
+   "Two liquids with similar boiling points",
+   "Two solids soluble in the same solvent when one is present in small quantity",
+   "An insoluble solid from a pure liquid",
+   "A dissolved liquid from a gaseous solution"
+  ],
+  "answer_index": 1,
+  "source_passage": "p77",
+  "explanation": "The passage notes that crystallization can be used for the separation of two solids soluble in the same solvent where one compound is present in small quantity."
+ },
+ {
+  "id": "g3",
+  "question": "By at least how much must the boiling points of liquids differ for this separation method to work?",
+  "options": [
+   "10 °C",
+   "25 °C",
+   "15 °C",
+   "50 °C"
+  ],
+  "answer_index": 1,
+  "source_passage": "p116",
+  "explanation": "The text states that the method allows the separation of liquids that differ in boiling point by at least about 25 °C."
+ },
+ {
+  "id": "g4",
+  "question": "At approximately what temperature does acetone boil according to the passage?",
+  "options": [
+   "56 °C",
+   "25 °C",
+   "100 °C",
+   "80 °C"
+  ],
+  "answer_index": 0,
+  "source_passage": "p121",
+  "explanation": "The passage directly states that acetone boils at about 56 °C."
+ },
+ {
+  "id": "g5",
+  "question": "What is brass composed of according to the passage?",
+  "options": [
+   "Approximately 80% iron and 20% carbon",
+   "Approximately 80% copper and 20% tin",
+   "Approximately 80% zinc and 20% tin",
+   "Approximately 80% copper and 20% zinc"
+  ],
+  "answer_index": 3,
+  "source_passage": "p186",
+  "explanation": "The passage states that brass is a mixture of approximately 80% copper and 20% zinc."
+ },
+ {
+  "id": "g6",
+  "question": "What defines the behavior of solid particles in a suspension?",
+  "options": [
+   "They shrink until they are smaller than particles in a solution",
+   "They do not dissolve but remain suspended throughout the bulk of the medium",
+   "They evaporate along with the liquid medium",
+   "They dissolve completely in the medium"
+  ],
+  "answer_index": 1,
+  "source_passage": "p191",
+  "explanation": "The passage explains that solid particles in a suspension do not dissolve but remain suspended throughout the bulk of the medium."
+ },
+ {
+  "id": "g7",
+  "question": "How do the particles in a colloid behave over time compared to a suspension?",
+  "options": [
+   "They grow larger than 1000 nm in diameter",
+   "They do not settle over time from the mixture",
+   "They separate into two distinct solid layers",
+   "They settle quickly to the bottom"
+  ],
+  "answer_index": 1,
+  "source_passage": "p229",
+  "explanation": "According to the passage, unlike suspension, the particles in a colloid do not settle over time from the mixture."
+ },
+ {
+  "id": "g8",
+  "question": "Which of the following is listed in the passage as an example of a water-in-oil emulsion?",
+  "options": [
+   "Distilled water",
+   "Vanishing cream",
+   "Cold cream",
+   "Milk"
+  ],
+  "answer_index": 2,
+  "source_passage": "p240",
+  "explanation": "The passage explicitly names cold cream as an example of a water-in-oil emulsion."
+ }
+]

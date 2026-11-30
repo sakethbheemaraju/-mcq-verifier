@@ -1,0 +1,106 @@
+[
+ {
+  "id": "g1",
+  "question": "Which method is commonly used to express the concentration of homogeneous mixtures in terms of percentage?",
+  "options": [
+   "Mass by volume percentage",
+   "Mass by mass percentage",
+   "Volume by volume percentage",
+   "Parts per million percentage"
+  ],
+  "answer_index": 1,
+  "source_passage": "p41",
+  "explanation": "The passage states that mass by mass percentage (% m/m or % w/w) 'is commonly used to express the concentration of homogeneous mixtures.'"
+ },
+ {
+  "id": "g2",
+  "question": "What is the process of forming crystals from a saturated solution in laboratories called?",
+  "options": [
+   "Distillation",
+   "Crystallization",
+   "Evaporation",
+   "Sublimation"
+  ],
+  "answer_index": 1,
+  "source_passage": "p77",
+  "explanation": "The passage states that 'in laboratories, the process of forming crystals from a saturated solution is called crystallization.'"
+ },
+ {
+  "id": "g3",
+  "question": "What is the minimum boiling point difference required to separate liquids using distillation?",
+  "options": [
+   "At least about 10 °C",
+   "At least about 50 °C",
+   "At least about 25 °C",
+   "At least about 100 °C"
+  ],
+  "answer_index": 2,
+  "source_passage": "p116",
+  "explanation": "The passage specifies that distillation allows the separation of liquids that 'differ in boiling point by at least about 25 °C.'"
+ },
+ {
+  "id": "g4",
+  "question": "At approximately what temperature does acetone boil?",
+  "options": [
+   "About 56 °C",
+   "About 37 °C",
+   "About 100 °C",
+   "About 78 °C"
+  ],
+  "answer_index": 0,
+  "source_passage": "p121",
+  "explanation": "The passage states that 'Acetone boils at about 56 °C and water boils at 100 °C.'"
+ },
+ {
+  "id": "g5",
+  "question": "What is the approximate percentage of copper in brass?",
+  "options": [
+   "Approximately 70% copper",
+   "Approximately 50% copper",
+   "Approximately 80% copper",
+   "Approximately 60% copper"
+  ],
+  "answer_index": 2,
+  "source_passage": "p186",
+  "explanation": "The passage lists brass as 'a mixture of approximately 80% copper and 20% zinc.'"
+ },
+ {
+  "id": "g6",
+  "question": "What do you call heterogeneous mixtures in which solid particles do not dissolve but remain suspended throughout the bulk of the medium?",
+  "options": [
+   "Alloys",
+   "Suspensions",
+   "Colloids",
+   "Solutions"
+  ],
+  "answer_index": 1,
+  "source_passage": "p191",
+  "explanation": "The passage explains that 'such heterogeneous mixtures in which the solid particles (sand) do not dissolve but remain suspended throughout the bulk of the medium (water) are called suspensions.'"
+ },
+ {
+  "id": "g7",
+  "question": "What is the diameter size range of particles in colloids?",
+  "options": [
+   "Less than 1 nm",
+   "1 – 1000 nm",
+   "1000 – 5000 nm",
+   "More than 1000 nm"
+  ],
+  "answer_index": 1,
+  "source_passage": "p229",
+  "explanation": "The passage states that 'Colloids have larger particles (1 – 1000 nm).'"
+ },
+ {
+  "id": "g8",
+  "question": "Which of the following is given as an example of an oil-in-water emulsion?",
+  "options": [
+   "Cold cream",
+   "Body lotions",
+   "Milk",
+   "Butter"
+  ],
+  "answer_index": 2,
+  "source_passage": "p240",
+  "explanation": "The passage states that 'Milk and vanishing creams are common examples of oil-in-water emulsions.'"
+ }
+]
