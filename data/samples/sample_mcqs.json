@@ -1,0 +1,93 @@
+[
+  {
+    "id": "q1",
+    "question": "In a solution of sugar and water, which substance is the solvent?",
+    "options": ["Water", "Sugar", "Salt", "Both sugar and water"],
+    "answer_index": 0,
+    "_expected": "PASS (page 3)"
+  },
+  {
+    "id": "q2",
+    "question": "At about what temperature does acetone boil?",
+    "options": ["100 °C", "56 °C", "78 °C", "25 °C"],
+    "answer_index": 1,
+    "_expected": "PASS (page 10)"
+  },
+  {
+    "id": "q3",
+    "question": "Which process separates camphor from sand?",
+    "options": ["Distillation", "Filtration", "Sublimation", "Centrifugation"],
+    "answer_index": 2,
+    "_expected": "PASS (page 13)"
+  },
+  {
+    "id": "q4",
+    "question": "In water purification, powdered alum acts as a:",
+    "options": ["Solvent", "Coagulant", "Catalyst", "Emulsifying agent"],
+    "answer_index": 1,
+    "_expected": "PASS (page 15)"
+  },
+  {
+    "id": "q5",
+    "question": "The scattering of light by particles is known as:",
+    "options": ["Sublimation", "Coagulation", "The Tyndall effect", "Chromatography"],
+    "answer_index": 2,
+    "_expected": "PASS (page 16)"
+  },
+  {
+    "id": "q6",
+    "question": "What is the size range of particles in a colloid?",
+    "options": ["Less than 1 nm", "1 – 1000 nm", "More than 1000 nm", "Exactly 100 nm"],
+    "answer_index": 1,
+    "_expected": "PASS (page 16)"
+  },
+  {
+    "id": "q7",
+    "question": "Brass is a mixture of approximately 80% copper and 20% of which metal?",
+    "options": ["Tin", "Zinc", "Nickel", "Iron"],
+    "answer_index": 1,
+    "_expected": "PASS (page 13)"
+  },
+  {
+    "id": "q8",
+    "question": "Which method is used to separate the components of blood, such as red blood cells and plasma, in laboratories?",
+    "options": ["Centrifugation", "Sublimation", "Crystallization", "Distillation"],
+    "answer_index": 0,
+    "_expected": "PASS (page 14)"
+  },
+  {
+    "id": "q9",
+    "question": "Which scientist invented paper chromatography in 1903?",
+    "options": ["Mikhail Tsvet", "John Tyndall", "Dilip Mahalanabis", "Marie Curie"],
+    "answer_index": 0,
+    "_expected": "UNGROUNDED (hallucination: the chapter never names who invented chromatography)"
+  },
+  {
+    "id": "q10",
+    "question": "How does the solubility of a gas in a liquid generally change when the temperature increases?",
+    "options": ["It increases", "It decreases", "It stays the same", "It becomes zero"],
+    "answer_index": 0,
+    "_expected": "CONTRADICTED (wrong key: page 5 says it decreases)"
+  },
+  {
+    "id": "q11",
+    "question": "Milk is an example of which type of emulsion?",
+    "options": ["Water-in-oil", "Oil-in-water", "Gas-in-liquid", "Solid-in-liquid"],
+    "answer_index": 0,
+    "_expected": "CONTRADICTED (wrong key: page 17 says milk is oil-in-water)"
+  },
+  {
+    "id": "q12",
+    "question": "At what temperature does camphor melt?",
+    "options": ["175 °C", "100 °C", "56 °C", "0 °C"],
+    "answer_index": 0,
+    "_expected": "UNGROUNDED (hallucination: the melting point is not in the chapter)"
+  },
+  {
+    "id": "q13",
+    "question": "Which technique uses rapid spinning to separate heavier particles from a liquid?",
+    "options": ["Centrifugation", "Banana", "Football", "The colour blue"],
+    "answer_index": 0,
+    "_expected": "Grounded, but WEAK DISTRACTORS (caught in step 4)"
+  }
+]

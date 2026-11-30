@@ -111,7 +111,7 @@ Project context for Claude Code. Read this whole file before doing any work.
 | Language | Python 3.13 (already installed) | All suggested libraries are Python |
 | PDF reading | `pdfplumber` | Gives text per page (page numbers for citations) |
 | Embeddings | `sentence-transformers`, model `all-MiniLM-L6-v2` | Small (~90 MB), fast on CPU, good semantic similarity |
-| Entailment (NLI) | `sentence-transformers` `CrossEncoder`, model `cross-encoder/nli-deberta-v3-small` | Says if a passage *supports* a statement; much stronger than similarity alone. **Check the label order on the model card** (contradiction / entailment / neutral). |
+| Entailment (NLI) | `sentence-transformers` `CrossEncoder`, model `cross-encoder/nli-deberta-v3-base` | Says if a passage *supports* a statement; much stronger than similarity alone. Label order (checked in config.json): contradiction / entailment / neutral. **Use base, not small:** small said "camphor sublimes" supports "Distillation separates camphor" (0.99), so it cannot tell options apart. |
 | ML utilities | `scikit-learn` | `cosine_similarity`, `TfidfVectorizer` (lexical overlap), `LogisticRegression` + `classification_report` for evaluation |
 | Fuzzy text match | `rapidfuzz` | Find exact span offsets of a sentence inside the page text |
 | LLM | Gemini via `google-genai` SDK | Free tokens from the hackathon. Model name goes in `.env` (`GEMINI_MODEL`), take the current one from Google AI Studio |
@@ -359,3 +359,11 @@ and a multilingual model are future work) · Cost? (verification is free and off
 (Claude: update this at the end of each work session: what is done, what is next, any known bugs.)
 
 - 2026-11-30: Plan written. No code yet. Next: Phase 1 setup.
+- 2026-11-30: **Steps 1-3 DONE.** Setup, PDF ingestion (dedupe_chars + use_text_flow + junk-line filter for NCERT
+  footers/headers), grounding (statement claims via grammar rules, retrieval, exact span, NLI, compare ALL options ->
+  WRONG_KEY). Sample quiz: 13/13 correct verdicts (8 pass, 2 UNGROUNDED, 2 WRONG_KEY, q13 passes grounding).
+  - **Network:** campus Wi-Fi intercepts HTTPS to Hugging Face (self-signed cert in chain). Models were downloaded over a
+    phone hotspot; the app runs with HF_HUB_OFFLINE=1. Never disable SSL verification. New machine: `python download_models.py` on a clean network.
+  - Known noise for step 4: NLI gives "Distillation" 0.96 support for the camphor question -> AMBIGUOUS needs a margin, not a plain 0.5 cut.
+  - Speed: ~40 s index build (cached per PDF), ~1.7 s per question.
+  - Next: step 4, distractor scoring (core/distractors.py) + verdicts (core/scoring.py).
