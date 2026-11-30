@@ -367,3 +367,10 @@ and a multilingual model are future work) · Cost? (verification is free and off
   - Known noise for step 4: NLI gives "Distillation" 0.96 support for the camphor question -> AMBIGUOUS needs a margin, not a plain 0.5 cut.
   - Speed: ~40 s index build (cached per PDF), ~1.7 s per question.
   - Next: step 4, distractor scoring (core/distractors.py) + verdicts (core/scoring.py).
+- 2026-11-30 14:50: **Generator agent live-tested with Gemini** (key in .env, needs hotspot: campus Wi-Fi breaks SSL to Google too).
+  gemini-3.8/3.7-flash often 503 "high demand" -> llm.py now auto-falls back to the next version (3.6 answered). 8-question quiz ~2k tokens, ~75-100 s.
+  Run 2: 8/8 grounded, checker evidence matched Gemini's cited passage 8/8. Run 1 found issues to fix:
+  - BUG: "what is X called?" question (crystallization) got all-zero NLI support -> false CONTRADICTED. Check claims_for() for "called" questions.
+  - Ambiguous distractors seen (brass: "80% copper 20% tin" = bronze also supported 0.96; emulsion: milk/vanishing cream 0.95) -> step 4 needs margin logic.
+  - docs/JUDGE_BRIEF.md written for the 15:00 check-in.
+  - Next: step 4 distractor scoring + verdicts, fix the "called" bug, then FixerAgent.
