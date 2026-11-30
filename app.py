@@ -1,4 +1,5 @@
 import html
+import json
 import os
 from pathlib import Path
 
@@ -7,6 +8,8 @@ os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
 import streamlit as st
 
+from agents import llm
+from agents.generator import generate_quiz, to_json_list
 from core.grounding import ChapterIndex, ground_all
 from core.ingest import ingest
 from core.quiz import QuizError, load_quiz
@@ -85,25 +88,70 @@ with st.expander("Browse passages"):
         st.markdown(f"**{p.id}** · page {p.page} · chars {p.start}–{p.end}")
         st.write(p.text)
 
+# ---- sidebar: Gemini status -------------------------------------------------
+with st.sidebar:
+    st.subheader("Gemini")
+    if llm.has_key():
+        st.success("API key found")
+        st.caption(f"Model: {os.getenv('GEMINI_MODEL') or 'chosen automatically on first use'}")
+        st.metric("Tokens used this session", f"{llm.usage.total:,}", help="The hackathon gives 1,00,000 tokens.")
+        st.caption(f"{llm.usage.calls} calls · prompt {llm.usage.prompt_tokens:,} · output {llm.usage.output_tokens:,}")
+    else:
+        st.warning("No API key. Add GEMINI_API_KEY=... to the .env file, then restart the app.")
+
 # ---- 2. Quiz ----------------------------------------------------------------
 st.header("2. Quiz")
-quiz_file = st.file_uploader("Upload a quiz (JSON)", type="json")
-use_sample_quiz = st.toggle("Use the sample quiz (13 questions, some deliberately bad)", value=quiz_file is None)
+source = st.radio(
+    "Where does the quiz come from?",
+    ["Sample quiz (13 questions, some deliberately bad)", "Upload a quiz (JSON)", "Generate with AI (Gemini)"],
+    horizontal=True,
+)
 
-if quiz_file is not None and not use_sample_quiz:
-    quiz_bytes = quiz_file.getvalue()
-elif use_sample_quiz and SAMPLE_QUIZ.exists():
-    quiz_bytes = SAMPLE_QUIZ.read_bytes()
+mcqs = None
+if source.startswith("Sample"):
+    mcqs = load_quiz(SAMPLE_QUIZ.read_bytes())
+
+elif source.startswith("Upload"):
+    quiz_file = st.file_uploader("Quiz file", type="json")
+    if quiz_file is None:
+        st.info('Format: [{"question": "...", "options": ["A", "B", "C", "D"], "answer_index": 0}]')
+        st.stop()
+    try:
+        mcqs = load_quiz(quiz_file.getvalue())
+    except QuizError as e:
+        st.error(str(e))
+        st.stop()
+
 else:
-    st.info('Upload a quiz. Format: [{"question": "...", "options": ["A", "B", "C", "D"], "answer_index": 0}]')
-    st.stop()
+    if not llm.has_key():
+        st.error("Gemini needs an API key: add GEMINI_API_KEY=... to the .env file and restart the app.")
+        st.stop()
+    c1, c2 = st.columns([1, 3])
+    n_questions = c1.number_input("Questions", min_value=3, max_value=15, value=8)
+    seed = c2.number_input("Variation (change it to get different passages and questions)", 0, 999, 0)
+    if st.button("✨ Generate quiz from this chapter"):
+        try:
+            with st.spinner("Gemini is writing the quiz..."):
+                st.session_state.generated = generate_quiz(passages, int(n_questions), int(seed))
+                st.session_state.generated_for = hash(pdf_bytes)
+        except (llm.LLMError, ValueError) as e:
+            st.error(str(e))
+            st.stop()
+    if st.session_state.get("generated_for") != hash(pdf_bytes):
+        st.info("Click the button to let Gemini write a quiz from this chapter.")
+        st.stop()
+    mcqs = st.session_state.generated
+    st.download_button(
+        "Download this quiz (JSON)",
+        json.dumps(to_json_list(mcqs), indent=2, ensure_ascii=False),
+        file_name="generated_quiz.json",
+        mime="application/json",
+    )
 
-try:
-    mcqs = load_quiz(quiz_bytes)
-except QuizError as e:
-    st.error(str(e))
-    st.stop()
-st.write(f"{len(mcqs)} questions loaded.")
+with st.expander(f"{len(mcqs)} questions loaded: preview"):
+    for m in mcqs:
+        st.markdown(f"**{m.id}.** {m.question}")
+        st.markdown(" · ".join(f"**{o} ✔**" if i == m.answer_index else o for i, o in enumerate(m.options)))
 
 # ---- 3. Grounding -----------------------------------------------------------
 st.header("3. Source check")
@@ -111,6 +159,7 @@ if not st.button("Check every answer against the chapter", type="primary"):
     st.stop()
 
 index = build_index(pdf_bytes)
+passage_by_id = {p.id: p for p in passages}
 with st.spinner("Finding the evidence for every answer..."):
     results = ground_all(mcqs, index)
 
@@ -134,6 +183,16 @@ for mcq, r in zip(mcqs, results):
         for i, (option, support) in enumerate(zip(mcq.options, r.option_support)):
             tag = "  ← answer key" if i == mcq.answer_index else ""
             st.progress(min(max(support, 0.0), 1.0), text=f"{option}: {support:.2f}{tag}")
+        if mcq.source_passage and mcq.source_passage in passage_by_id:
+            cited = passage_by_id[mcq.source_passage]
+            same = cited.page == r.page and cited.start <= r.end and r.start <= cited.end
+            st.markdown(
+                f"**Generator says it used:** {cited.id} (page {cited.page}) · "
+                + ("✅ the checker found its evidence in that same passage" if same
+                   else f"⚠️ the checker found its best evidence elsewhere (page {r.page})")
+            )
+            if mcq.explanation:
+                st.caption(f"Generator's reason: {mcq.explanation}")
         st.markdown(f"**Best evidence:** page {r.page}, characters {r.start}–{r.end}")
         st.markdown(highlight(index.pages[r.page].text, r.start, r.end), unsafe_allow_html=True)
         st.caption(

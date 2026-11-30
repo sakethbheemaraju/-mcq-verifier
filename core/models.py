@@ -24,6 +24,8 @@ class MCQ:
     question: str
     options: list[str]
     answer_index: int
+    source_passage: str | None = None   # set by the AI generator: the passage it wrote the question from
+    explanation: str = ""               # the generator's reason why the answer is correct
 
     @property
     def answer(self) -> str:
