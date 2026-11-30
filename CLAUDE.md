@@ -374,3 +374,9 @@ and a multilingual model are future work) · Cost? (verification is free and off
   - Ambiguous distractors seen (brass: "80% copper 20% tin" = bronze also supported 0.96; emulsion: milk/vanishing cream 0.95) -> step 4 needs margin logic.
   - docs/JUDGE_BRIEF.md written for the 15:00 check-in.
   - Next: step 4 distractor scoring + verdicts, fix the "called" bug, then FixerAgent.
+- 2026-11-30 15:20: **Gemini speed fix** (was 70-100 s per quiz). Measured: 3.8/3.7-flash mostly 503/hang, 3.6-flash 36 s/question
+  (thinking), 3.5-flash-lite 2-4 s. llm.py now: thinking off (not sent to lite models), SDK hidden retries off, 25 s timeout,
+  order = flash-lite first -> newest flash -> older flash, busy models skipped 5 min, llm.trail logs each attempt.
+  Prompt: answer must be stated in the passage (no "why" questions). Now ~4-10 s per 8-question quiz, 7-8/8 grounded.
+  - Checker noise still to fix: "In laboratories, ... called?" -> false CONTRADICTED; exercise true/false lines
+    ("Distillation can be used ... same boiling point") get picked as evidence -> exclude exercise text from evidence.

@@ -87,6 +87,9 @@ Write exactly ONE question for EACH passage below ({len(passages)} questions in 
 Rules:
 - The question must be answerable ONLY from its own passage. Do not use outside facts.
 - Test understanding of a key fact or idea, not trivia like figure numbers or page numbers.
+- The correct answer must be stated in the passage itself (a fact, definition, example or number written there).
+  Prefer "what / which / how much" questions. Avoid "why" or "primary purpose" questions whose answer
+  the passage does not state in words.
 - Exactly 4 options. One is correct; the other three are plausible wrong answers:
   same type, similar length and the same grammar as the correct answer, about the same topic.
   Never use "all of the above" or "none of the above". Never use joke options.
