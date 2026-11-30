@@ -11,6 +11,8 @@ import streamlit as st
 from agents import llm
 from agents.generator import generate_quiz, to_json_list
 from core.grounding import ChapterIndex, ground_all
+from core.coverage import coverage
+from core.coverage import summary as cov_summary
 from core.distractors import analyse_all
 from core.scoring import FAIL_FLAGS, FLAG_HELP, trust_score, verdicts
 from core.ingest import ingest
@@ -186,6 +188,48 @@ all_flags = [f for r in reports for f in r.flags]
 if all_flags:
     counts = {f: all_flags.count(f) for f in dict.fromkeys(all_flags)}
     st.caption("Problems found: " + " · ".join(f"{f.replace('_', ' ').lower()} × {c}" for f, c in counts.items()))
+
+# ---- coverage map -----------------------------------------------------------
+# Status colours (good / warning / critical) always come with an icon + a word, never colour alone.
+TILE = {
+    "PASS": ("#0aac23", "#ffffff", "✓", "tested, all fine"),
+    "WARN": ("#fbb315", "#0b0b0b", "!", "tested, needs a look"),
+    "FAIL": ("#dc3c3d", "#ffffff", "✕", "tested, a question failed"),
+    "UNTESTED": ("rgba(128,128,128,0.12)", "inherit", "–", "not tested"),
+    "EXERCISES": ("transparent", "rgba(128,128,128,0.9)", "·", "exercise page"),
+}
+cov = coverage(index, reports)
+tested, total, untested = cov_summary(cov)
+st.subheader("Chapter coverage")
+st.markdown(
+    f"The quiz tests **{tested} of {total}** teaching pages."
+    + (f" Not tested: pages **{', '.join(map(str, untested))}**." if untested else " Every teaching page is tested.")
+)
+tiles = []
+for p in cov:
+    bg, fg, icon, word = TILE[p.status]
+    tip = f"Page {p.page}: {word}" + (f" ({', '.join(p.questions)})" if p.questions else "") \
+        + (f"\n{p.preview}…" if p.preview and p.status != "EXERCISES" else "")
+    border = "1px dashed rgba(128,128,128,0.5)" if p.status == "EXERCISES" else "1px solid rgba(128,128,128,0.25)"
+    tiles.append(
+        f"<div title='{html.escape(tip, quote=True)}' style='width:44px;height:52px;border-radius:4px;background:{bg};"
+        f"color:{fg};border:{border};display:flex;flex-direction:column;align-items:center;justify-content:center;"
+        f"font:600 13px/1.1 sans-serif;cursor:default'><span>{p.page}</span><span style='font-size:15px'>{icon}</span></div>"
+    )
+legend = " ".join(
+    f"<span style='display:inline-flex;align-items:center;gap:4px;margin-right:14px'>"
+    f"<span style='display:inline-block;width:14px;height:14px;border-radius:3px;background:{bg};border:1px solid rgba(128,128,128,0.35);"
+    f"color:{fg};font:700 10px/14px sans-serif;text-align:center'>{icon}</span>{word}</span>"
+    for bg, fg, icon, word in TILE.values()
+)
+st.markdown(f"<div style='font-size:13px;margin-bottom:6px'>{legend}</div>"
+            f"<div style='display:flex;flex-wrap:wrap;gap:2px'>{''.join(tiles)}</div>", unsafe_allow_html=True)
+with st.expander("Coverage as a table"):
+    st.dataframe(
+        [{"Page": p.page, "Status": TILE[p.status][3], "Questions": ", ".join(p.questions), "Starts with": p.preview}
+         for p in cov],
+        hide_index=True, width="stretch",
+    )
 
 # ---- per question -----------------------------------------------------------
 BADGE = {"PASS": "🟢", "WARN": "🟡", "FAIL": "🔴"}
