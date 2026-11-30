@@ -53,6 +53,9 @@ def _get_client():
     return _client
 
 
+_backups: list[str] = []
+
+
 def model_name() -> str:
     """GEMINI_MODEL from .env, or else the best 'flash' model this key can use."""
     global _model
@@ -70,12 +73,20 @@ def model_name() -> str:
         ]
     except Exception as e:  # network / key problems
         raise LLMError(f"Could not list Gemini models: {e}") from e
-    skip = ("image", "tts", "audio", "live", "embedding", "thinking", "exp")
+    skip = ("image", "tts", "audio", "live", "embedding", "thinking", "exp", "preview")
     usable = [n for n in names if n.startswith("gemini") and not any(s in n for s in skip)]
     flash = [n for n in usable if "flash" in n and "lite" not in n] or [n for n in usable if "flash" in n] or usable
     if not flash:
         raise LLMError("This API key cannot use any Gemini text model. Set GEMINI_MODEL in .env.")
-    _model = sorted(flash)[-1]   # newest-looking name, e.g. the highest version number
+    def version(n: str) -> tuple:
+        # "gemini-3.8-flash" -> (3, 8); names without a number sort first
+        import re
+        m = re.search(r"gemini-(\d+)(?:\.(\d+))?", n)
+        return (int(m.group(1)), int(m.group(2) or 0), n) if m else (-1, -1, n)
+
+    ranked = sorted(flash, key=version, reverse=True)
+    _model = ranked[0]              # highest version number, e.g. gemini-3.8-flash
+    _backups[:] = ranked[1:4]       # next versions down, used when the main one is overloaded
     return _model
 
 
@@ -89,12 +100,20 @@ def ask_json(prompt: str, schema, temperature: float = 0.7):
         response_schema=schema,
         temperature=temperature,
     )
+    global _model
     last = None
-    for attempt in range(1, TRIES + 1):
+    models = [model_name()] + [m for m in _backups if m != model_name()]
+    attempt = 0
+    while attempt < TRIES:
+        attempt += 1
         try:
-            resp = client.models.generate_content(model=model_name(), contents=prompt, config=config)
+            resp = client.models.generate_content(model=models[0], contents=prompt, config=config)
         except errors.APIError as e:
             last = e
+            if e.code in RETRY_CODES and len(models) > 1:
+                models.pop(0)              # this model is busy: switch to the next version down
+                attempt -= 1               # switching models does not use up a retry
+                continue
             if e.code in RETRY_CODES and attempt < TRIES:
                 time.sleep(2 * attempt)
                 continue
@@ -108,6 +127,7 @@ def ask_json(prompt: str, schema, temperature: float = 0.7):
                 continue
             raise LLMError(f"Could not reach Gemini: {e}") from e
 
+        _model = models[0]                 # remember the model that answered (shown in the sidebar)
         meta = resp.usage_metadata
         usage.calls += 1
         usage.prompt_tokens += (meta.prompt_token_count or 0) if meta else 0
