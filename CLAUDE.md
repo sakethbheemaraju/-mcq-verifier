@@ -389,7 +389,7 @@ and a multilingual model are future work) · Cost? (verification is free and off
   duplicates use rapidfuzz ordered ratio + same content words. Sample quiz: 8 PASS (q1 WARN: "Both..." meta option),
   4 FAIL as planted, q13 WARN TOO_OBVIOUS. Regression: python eval/check_quiz.py [files]; Gemini quizzes in eval/generated/.
   - Next: agent timeline, coverage map, then FixerAgent; then eval labeled set.
-- 2026-11-30 17:00: **Coverage map + FixerAgent + orchestrator DONE.** core/coverage.py (exercise section = 2nd-half page
+- 2026-11-30 16:45: **Coverage map + FixerAgent + orchestrator DONE.** core/coverage.py (exercise section = 2nd-half page
   starting "1. Which/Choose/State..."; sample: pages 19-22), app tiles + table. agents/fixer.py (one Gemini call for all
   flagged questions; source = text around evidence, or best teaching passage for UNGROUNDED), agents/orchestrator.py
   (verify -> fix -> re-verify, keep only if better, max 2 rounds, Event timeline). App section "4. Fix with the agent team":

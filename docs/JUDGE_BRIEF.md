@@ -68,7 +68,7 @@ Fixes in `agents/llm.py`:
 
 **Result: 70–100 s → about 4–10 s per quiz.** The checker also keeps working with no internet at all.
 
-### The full loop on the sample quiz (measured 30 Nov, 16:55)
+### The full loop on the sample quiz (measured 30 Nov, 16:40)
 | | Before | After the agent team |
 |---|---|---|
 | Trust score | 62% | **100%** |
