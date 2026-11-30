@@ -8,7 +8,7 @@ AI tools can write a practice quiz in seconds, but they **hallucinate**: questio
 textbook, wrong answer keys, and weak wrong options that don't test understanding.
 A teacher can't re-check every question by hand.
 
-## 2. Our idea (20 seconds)
+## 2. Our idea (20 seconds): a trust layer for AI in education
 **One AI writes the quiz, a second system checks it against the textbook.**
 For every question, GroundCheck shows the **exact page and sentence** that proves the answer. When there is no such
 sentence, or the sentence supports a *different* option, it flags the question.
@@ -34,6 +34,10 @@ Verifier ── 1. find the best evidence sentence (sentence-transformers retrie
 | Detect **wrong answer keys**, and name the option the chapter actually supports | ✅ Working |
 | **Gemini writes a quiz** from the chapter (Generative AI part) | ✅ Working: **8 questions in ~4–10 s** |
 | Auto-switch to another Gemini model when one is busy or slow | ✅ Working (busy models skipped for 5 min) |
+| **Wrong-option scoring**: believability 0–100 per wrong option; flags too-obvious, duplicate, give-away cues, possible second right answer | ✅ Working |
+| **PASS / WARN / FAIL verdict** per question + **quiz report card** (trust score, "GroundCheck Verified" badge) | ✅ Working |
+| **Chapter coverage map**: which pages the quiz tests and which it skips | ✅ Working |
+| **Fixer agent (multi-agent loop)**: Gemini repairs flagged questions → verifier re-checks → keeps only better versions, with a live agent timeline and before/after view | ✅ Working |
 | Token counter (budget: 1 lakh) | ✅ ~2,000 tokens per 8-question quiz (about 50 quizzes) |
 
 **Results so far**
@@ -64,19 +68,29 @@ Fixes in `agents/llm.py`:
 
 **Result: 70–100 s → about 4–10 s per quiz.** The checker also keeps working with no internet at all.
 
+### The full loop on the sample quiz (measured 30 Nov, 16:55)
+| | Before | After the agent team |
+|---|---|---|
+| Trust score | 62% | **100%** |
+| 🟢 Pass / 🟡 Check / 🔴 Fail | 7 / 2 / 4 | **13 / 0 / 0** |
+| Time / tokens | | **13 s, ~3,000 tokens** |
+
+Examples: wrong answer keys corrected (q10, q11); "Banana / Football / The colour blue" replaced by
+Sublimation / Evaporation / Distillation (q13); made-up questions (q9 inventor, q12 melting point) replaced by
+questions the book really answers. In round 1 the verifier **rejected** one Gemini fix (q12, still not grounded) and
+sent it back. Round 2 got it right. That's why the checker is separate from the writer.
+
 ## 4. Live demo (2 minutes)
 1. Open the app → the sample NCERT chapter loads (page preview shown).
 2. **Sample quiz → "Check every answer against the chapter".**
    Point at: green questions with highlighted evidence; **q9/q12 UNGROUNDED**; **q10/q11 WRONG_KEY** with the correct option named.
-3. **Generate with AI → 8 questions → Generate quiz** (about 5–10 s). Gemini writes a fresh quiz, and the checker verifies it with page citations.
+3. Show the **report card** (trust 62%, "Not ready for students") and the **coverage map** (pages never tested).
+4. Click **🛠 Fix flagged questions**: watch the live agent timeline → trust 100%, "GroundCheck Verified ✅", before/after.
+5. (If time) **Generate with AI** → Gemini writes a fresh quiz → verify → fix.
 
 ## 5. What we build next (Day 1 evening → Day 2)
-0. **Fix a checker bug** found while testing Gemini's quizzes: some "…what is the process called?" questions are wrongly
-   marked CONTRADICTED even though the exact sentence is found.
-1. **Distractor scoring:** how believable each wrong option is (meaning-similar but not identical, length/grammar parity),
-   plus an **"ambiguous" flag** when a wrong option is also true per the textbook.
-2. **Fixer Agent (multi-agent loop):** Gemini rewrites flagged questions → the verifier re-checks → before/after view.
-3. **Accuracy measurement** on a labeled test set, with the numbers in the README.
+1. **Accuracy measurement** on a labeled test set (~40 questions with known answers), with the numbers in the README.
+2. Student practice mode ("show me the proof" on a wrong answer), if time allows.
 4. Report export (JSON / CSV), UI polish, README, deck.
 
 ## 6. Tech stack (all free, declared)
