@@ -419,3 +419,10 @@ and a multilingual model are future work) · Cost? (verification is free and off
   app uploader accept_multiple_files, cache keyed by (name, bytes) tuple, page_label() everywhere a page is shown.
   Test: sample split into part1 (1-10) + part2 (11-22) -> 13/13 same verdict + page as the single file.
   AppTest can't upload files: multi-file UI path checked via core only.
+- 2026-12-01: **Fixer made reliable** (user: Fix did not reach 100%). Old loop: 2 rounds, stopped when a round did not
+  improve, no feedback -> 44/46 broken questions fixed. New (agents/orchestrator.py): MAX_ROUNDS=4, rejected fixes go
+  back to Gemini WITH flags (fixer history), temperature rises per round; Replacer writes NEW questions from passages
+  no other question uses (kept only if PASS + different evidence sentence); safety net puts anything still
+  unverified in run.removed, run.final = the quiz to download. Prompt: build the question on ONE source sentence,
+  copy the book's wording. Result: 46/46 PASS (1 replaced, 0 removed). App: metrics + download use run.final,
+  info/warning for replaced/removed, before->after = original vs final. Safety net tested with a fake Gemini.

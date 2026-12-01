@@ -29,7 +29,7 @@ sentence means no pass. An AI that grades its own work repeats its own mistakes.
 | **1. Chapter** | Upload **one or more** text PDFs, or use the sample chapter. Several PDFs (e.g. 3 chapters for one test) are checked as **one source**, and every proof says which file it came from ("page 4 of chapter2.pdf"). |
 | **2. Quiz** | Upload a quiz (JSON), use the sample quiz, or click **Generate with AI** (Gemini). |
 | **3. Verify** | Every question gets 🟢 PASS / 🟡 CHECK / 🔴 FAIL, with the **proof sentence highlighted** on its page. Every wrong option is scored 0–100 for how believable it is. You also get a **report card** with a trust score and a **coverage map** of the chapter pages the quiz tests or skips. |
-| **4. Fix** | The **agent team** rewrites only the flagged questions. The checker re-checks each fix, keeps it only if it's better, and gives Gemini one more try if not. A live timeline shows each step, then a before → after view. You can download the fixed quiz. |
+| **4. Fix** | The **agent team** rewrites only the flagged questions. The checker re-checks every fix and keeps it only if it's better. A rejected fix goes back to Gemini **with the reason**, for up to 4 rounds. A question that still can't be repaired is **replaced** by a new question from a part of the chapter the quiz doesn't test yet. Anything still unverified is **left out**, so **the downloaded quiz contains only verified questions**. A live timeline shows each step, then a before → after view. |
 
 **Problems it finds**
 
@@ -134,9 +134,15 @@ Exercise and question sections at the end of the chapter are never used as proof
 - **Generator:** Gemini writes MCQs from chapter passages.
 - **Verifier:** the offline checker above. No LLM.
 - **Fixer:** Gemini rewrites only the flagged questions, given the problem and the source text.
-- **Orchestrator:** runs verify → fix → re-verify (at most 2 rounds) and records the timeline.
+- **Orchestrator:** runs verify → fix → re-verify for up to 4 rounds, telling Gemini why each rejected fix failed. Then it replaces questions that can't be repaired, and leaves out anything still unverified. It records the timeline.
+- **Replacer:** writes a brand-new question from an untested passage when a question can't be repaired. It's kept only if the checker passes it.
 
 Gemini never decides whether a question is good. It only writes.
+
+### Fix results (measured 1 Dec)
+46 broken questions (the sample quiz plus every bad question in both test sets) went through the agent team with real
+Gemini calls. **46/46 ended as PASS**: 45 were repaired and 1 was replaced by a new question. None had to be left out.
+The old loop (2 rounds, no feedback) left 2 of the 46 broken.
 
 ## Project layout
 

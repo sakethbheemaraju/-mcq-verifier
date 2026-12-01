@@ -11,7 +11,7 @@ import streamlit as st
 
 from agents import llm
 from agents.generator import generate_quiz, to_json_list
-from agents.orchestrator import run_fix_loop
+from agents.orchestrator import MAX_ROUNDS, run_fix_loop
 from core.grounding import ChapterIndex, ground_all
 from core.coverage import coverage
 from core.coverage import summary as cov_summary
@@ -310,7 +310,9 @@ st.header("4. Fix with the agent team")
 to_fix = [r for r in reports if r.verdict != "PASS"]
 st.markdown(
     "**🔍 Verifier** finds the problems → **🛠 Fixer** (Gemini) rewrites only the flagged questions from the exact "
-    "textbook text → **🔍 Verifier** checks every fix again. A fix is kept only if it scores better. "
+    "textbook text → **🔍 Verifier** checks every fix again (up to 4 rounds; Gemini is told why a fix was rejected). "
+    "A question that cannot be repaired is **replaced** by a new one from an untested part of the chapter; anything "
+    "still unverified is **left out**, so the downloaded quiz contains only verified questions. "
     "Gemini never decides what passes."
 )
 if not to_fix:
@@ -330,7 +332,7 @@ if st.button(f"🛠 Fix {len(to_fix) if include_warn else sum(r.verdict == 'FAIL
         def show(e):
             status.write(f"`{e.seconds:5.1f}s` {ICON.get(e.agent, '•')} **{e.agent}**: {e.message}")
         fix_run = run_fix_loop(mcqs, reports, index, passages, include_warn=include_warn, on_event=show)
-        status.update(label=f"Done: trust score {trust:.0f}% → {trust_score(fix_run.reports):.0f}%",
+        status.update(label=f"Done: trust score {trust:.0f}% → {trust_score([r for _, r in fix_run.final]) if fix_run.final else 0:.0f}%",
                       state="complete", expanded=False)
     st.session_state.fix_run = fix_run
     st.session_state.fix_run_key = run_key
@@ -343,31 +345,52 @@ with st.expander("Agent timeline", expanded=False):
     for e in fix_run.events:
         st.markdown(f"`{e.seconds:5.1f}s` {ICON.get(e.agent, '•')} **{e.agent}**: {e.message}")
 
-new_trust = trust_score(fix_run.reports)
-c1, c2, c3, c4 = st.columns(4)
+final = fix_run.final                                     # the safety net left out unverifiable questions
+final_reports = [r for _, r in final]
+new_trust = trust_score(final_reports) if final_reports else 0.0
+n_final_pass = sum(r.verdict == "PASS" for r in final_reports)
+c1, c2, c3, c4, c5 = st.columns(5)
 c1.metric("Trust score", f"{new_trust:.0f}%", delta=f"{new_trust - trust:+.0f} points")
-c2.metric("🟢 Pass", sum(r.verdict == "PASS" for r in fix_run.reports), delta=sum(r.verdict == "PASS" for r in fix_run.reports) - n_pass)
-c3.metric("🔴 Fail", sum(r.verdict == "FAIL" for r in fix_run.reports), delta=sum(r.verdict == "FAIL" for r in fix_run.reports) - n_fail, delta_color="inverse")
-c4.metric("Gemini tokens", f"{fix_run.tokens:,}")
-if all(r.verdict != "FAIL" for r in fix_run.reports) and new_trust >= 80:
-    st.success("✅ **GroundCheck Verified**: after the fixes, every answer is backed by the chapter and no question fails.")
+c2.metric("🟢 Pass", n_final_pass, delta=n_final_pass - n_pass)
+c3.metric("🔴 Fail", sum(r.verdict == "FAIL" for r in final_reports),
+          delta=sum(r.verdict == "FAIL" for r in final_reports) - n_fail, delta_color="inverse")
+c4.metric("Questions in final quiz", f"{len(final)} / {len(mcqs)}")
+c5.metric("Gemini tokens", f"{fix_run.tokens:,}")
+if final and all(r.verdict == "PASS" for r in final_reports):
+    st.success(f"✅ **GroundCheck Verified**: all {len(final)} questions in the final quiz passed the checker. "
+               "Every answer is backed by a sentence in the chapter.")
+elif final and all(r.verdict != "FAIL" for r in final_reports):
+    st.success("✅ **GroundCheck Verified**: no question in the final quiz fails. Some 🟡 'check' questions were "
+               "left as they are (turn on 'Also fix check questions' to repair those too).")
+if fix_run.replaced:
+    st.info(f"🔄 {len(fix_run.replaced)} question(s) could not be repaired and were **replaced by a new question** "
+            f"from a part of the chapter the quiz did not test yet: {', '.join(fix_run.replaced)}.")
+if fix_run.removed:
+    st.warning(f"🚫 {len(fix_run.removed)} question(s) could not be verified even after "
+               f"{MAX_ROUNDS} fix rounds and a replacement, so they are **left out of the final quiz**: "
+               + ", ".join(f"{m.id} ({r.verdict}: {', '.join(r.flags)})" for m, r in fix_run.removed)
+               + ". Nothing unverified reaches students.")
 
 st.subheader("Before → after")
-kept = {c.id: c for c in fix_run.changes if c.kept}      # last kept change per question
-for c in kept.values():
-    with st.expander(f"{BADGE[c.before_report.verdict]} → {BADGE[c.after_report.verdict]}  {c.id}: {c.after.question}"):
+original = {m.id: (m, r) for m, r in zip(mcqs, reports)}
+for m_new, r_new in final:
+    m_old, r_old = original[m_new.id]
+    if m_new is m_old:
+        continue                                          # unchanged question
+    tag = "🔄 new question" if m_new.id in fix_run.replaced else "🛠 fixed"
+    with st.expander(f"{BADGE[r_old.verdict]} → {BADGE[r_new.verdict]}  {m_new.id} ({tag}): {m_new.question}"):
         left, right = st.columns(2)
-        for col, title, m, rep in ((left, "Before", c.before, c.before_report), (right, "After", c.after, c.after_report)):
+        for col, title, m, rep in ((left, "Before", m_old, r_old), (right, "After", m_new, r_new)):
             col.markdown(f"**{title}** · {BADGE[rep.verdict]} {rep.verdict} · quality {rep.quality:.0f}")
             col.markdown(m.question)
             col.markdown("\n".join(f"- {'**' + o + ' ✔**' if i == m.answer_index else o}" for i, o in enumerate(m.options)))
             if rep.flags:
                 col.caption("Problems: " + ", ".join(f.replace("_", " ").lower() for f in rep.flags))
-        g = c.after_report.grounding
+        g = r_new.grounding
         if g.evidence:
-            st.markdown(f"**Proof for the fixed version:** {page_label(g.page)}")
+            st.markdown(f"**Proof for the new version:** {page_label(g.page)}")
             st.markdown(highlight(index.pages[g.page].text, g.start, g.end, context=120), unsafe_allow_html=True)
-        note = c.after.explanation.split("[fix:")[-1].rstrip("]").strip() if "[fix:" in c.after.explanation else ""
+        note = m_new.explanation.split("[fix:")[-1].rstrip("]").strip() if "[fix:" in m_new.explanation else ""
         if note:
             st.caption(f"Fixer's note: {note}")
 
@@ -379,7 +402,7 @@ if rejected:
                         f"({', '.join(c.after_report.flags) or 'no improvement'})")
 
 st.download_button(
-    "Download the fixed quiz (JSON)",
-    json.dumps(to_json_list(fix_run.mcqs), indent=2, ensure_ascii=False),
+    f"Download the verified quiz ({len(final)} questions, JSON)",
+    json.dumps(to_json_list([m for m, _ in final]), indent=2, ensure_ascii=False),
     file_name="fixed_quiz.json", mime="application/json",
 )

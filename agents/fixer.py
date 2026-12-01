@@ -83,7 +83,21 @@ def problems_in_words(mcq: MCQ, rep: QuestionReport) -> list[str]:
     return out
 
 
-def build_prompt(items: list[tuple[MCQ, QuestionReport, str, int]]) -> str:
+def _attempts_in_words(history: list[tuple[MCQ, QuestionReport]]) -> str:
+    """Earlier fixes the checker rejected, and why: so Gemini does not repeat the same mistake."""
+    if not history:
+        return ""
+    lines = ["\n\nYour EARLIER fixes for this question were REJECTED by the checker. Do something different:"]
+    for n, (m, r) in enumerate(history, 1):
+        opts = " | ".join(f"{o}{' (key)' if i == m.answer_index else ''}" for i, o in enumerate(m.options))
+        lines.append(f"  Attempt {n}: {m.question}  [{opts}]")
+        lines += [f"    {p}" for p in problems_in_words(m, r)] or ["    - not better than the original"]
+    return "\n".join(lines)
+
+
+def build_prompt(items: list[tuple[MCQ, QuestionReport, str, int]],
+                 history: dict[str, list[tuple[MCQ, QuestionReport]]] | None = None) -> str:
+    history = history or {}
     blocks = []
     for mcq, rep, source, page in items:
         opts = "\n".join(f"  {i}. {o}{'   <- current answer key' if i == mcq.answer_index else ''}"
@@ -91,6 +105,7 @@ def build_prompt(items: list[tuple[MCQ, QuestionReport, str, int]]) -> str:
         blocks.append(
             f"### Question {mcq.id}\n{mcq.question}\n{opts}\n\nProblems found by the checker:\n"
             + "\n".join(problems_in_words(mcq, rep))
+            + _attempts_in_words(history.get(mcq.id, []))
             + f"\n\nSource text (textbook page {page}):\n\"\"\"{source}\"\"\""
         )
     return f"""You repair multiple-choice questions for a school quiz. An automatic checker compared each question
@@ -98,6 +113,10 @@ with the textbook and found the problems listed. Fix ONLY those problems; keep e
 
 Rules:
 - The correct answer must be stated in the source text given for that question. Use no outside facts.
+- The checker proves each question with ONE sentence of the source. Build the question on one clear sentence and
+  use that sentence's own words for the correct answer (copy the term exactly as the book writes it).
+- If the question cannot be fixed with the source (e.g. it asks about something the source never says), write a NEW
+  question about a fact that IS stated in the source.
 - Exactly 4 options. One is correct; the other three are believable wrong answers of the same kind, similar length
   and grammar, about the same topic, and clearly wrong according to the source.
 - Never use "all of the above", "none of the above", "both ..." or joke options.
@@ -108,14 +127,17 @@ Rules:
 """
 
 
-def fix_batch(targets: list[tuple[MCQ, QuestionReport]], index: ChapterIndex, passages: list[Passage]) -> dict[str, MCQ]:
-    """Returns {question id: repaired MCQ}. Broken answers from Gemini are skipped."""
+def fix_batch(targets: list[tuple[MCQ, QuestionReport]], index: ChapterIndex, passages: list[Passage],
+              history: dict[str, list[tuple[MCQ, QuestionReport]]] | None = None,
+              temperature: float = 0.4) -> dict[str, MCQ]:
+    """Returns {question id: repaired MCQ}. Broken answers from Gemini are skipped.
+    history: earlier rejected fixes per question id (shown to Gemini with the reasons)."""
     items, pids = [], {}
     for mcq, rep in targets:
         source, page, pid = source_for(mcq, rep, index, passages)
         items.append((mcq, rep, source, page))
         pids[mcq.id] = pid
-    raw = ask_json(build_prompt(items), list[FixedMCQ], temperature=0.4)
+    raw = ask_json(build_prompt(items, history), list[FixedMCQ], temperature=temperature)
 
     wanted = {m.id for m, _ in targets}
     out = {}

@@ -98,6 +98,15 @@ On the held-out set (current code):
 **Honest answer if asked:** "85% on questions it has never seen (81% on the very first run). It rarely lets a bad question through, and its usual
 mistake is being too strict. Every verdict shows the sentence it used, so a teacher can check it in seconds."
 
+### The fixer guarantees a verified quiz (measured 1 Dec)
+- A rejected fix goes back to Gemini **with the checker's reason**, for up to 4 rounds.
+- A question that can't be repaired is **replaced** by a new one from an untested part of the chapter.
+- Anything still unverified is **left out**, and the app says so. The downloaded quiz contains **only verified questions**.
+- Test: 46 broken questions → **46/46 PASS** (45 repaired, 1 replaced, 0 left out). The old loop left 2 broken.
+
+**If a judge asks "what if the fix is wrong?":** "Gemini never decides. Every fix is checked again by the separate checker,
+and a fix that doesn't pass never reaches the final quiz."
+
 ## 4. Live demo (2 minutes)
 1. Open the app → the sample NCERT chapter loads (page preview shown).
 2. **Sample quiz → "Check every answer against the chapter".**
