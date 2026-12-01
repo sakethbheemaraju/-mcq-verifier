@@ -27,6 +27,7 @@ GROUNDED_MIN = 0.60       # >= this: grounded
 WEAK_MIN = 0.40           # between WEAK_MIN and GROUNDED_MIN: weak; below: ungrounded
 CONTRADICTION_MIN = 0.50
 WRONG_KEY_MARGIN = 0.25   # another option must be supported this much MORE than the key
+STRONG = 0.90             # ...or: rival strongly supported AND key strongly contradicted
 
 
 @dataclass
@@ -97,12 +98,15 @@ def claims_for(question: str, option: str) -> list[str]:
                "", q, flags=re.I).strip()
 
     # "In laboratories, what is X called?" -> claims for "what is X called?" + "in laboratories" at the end
-    m = re.match(r"^((?:in|for|during|according to|in a|in an|in the)\s[^,?]{2,60}),\s*(.+)$", q, re.I)
-    if m:
+    m = re.match(r"^((?:in|for|during|according to|in a|in an|in the|when|while|after|before|if)\s[^,?]{2,80}),\s*(.+)$",
+                 q, re.I)
+    bare = []   # the same claims WITHOUT the leading clause, tried last: the book often states the fact
+    if m:       # without the setting ("mustard oil forms the upper layer", no "when ... in a separating funnel")
         rest = m.group(2)
         for c in claims_for(rest[0].upper() + rest[1:], a):
             if not c.endswith("?") and c.endswith("."):
                 out.append(f"{c[:-1]} {m.group(1)[0].lower()}{m.group(1)[1:]}.")
+                bare.append(c)
 
     if re.search(r"_{3,}", q):                                    # fill in the blank
         out.append(re.sub(r"_{3,}", a, q, count=1))
@@ -121,7 +125,7 @@ def claims_for(question: str, option: str) -> list[str]:
     if m:
         out.append(f"{m.group(1)[0].upper()}{m.group(1)[1:]} are called {a}.")
     # "Which of the following is an example of X?" -> "Butter is an example of X."
-    m = re.match(rf"^which\s+of\s+the\s+following\s+(?:\w+\s+)?{_AUX}\s+(.+)$", body, re.I)
+    m = re.match(rf"^which\s+of\s+(?:the\s+following|these|those)\s+(?:\w+\s+)?{_AUX}\s+(.+)$", body, re.I)
     if m:
         out.append(f"{a} {m.group(1)} {m.group(2)}.")
     # "What is brass composed of?" -> "Brass is composed of 80% copper and 20% zinc."
@@ -129,13 +133,30 @@ def claims_for(question: str, option: str) -> list[str]:
     if m:
         out.append(f"{m.group(2)[0].upper()}{m.group(2)[1:]} {m.group(1)} {m.group(3)} of {a}.")
     # "Which method is used to separate X?" -> "Centrifugation is used to separate X."
-    m = re.match(rf"^(?:which|what)\s+(?:\w+\s+)?{_AUX}\s+(.+)$", body, re.I)
-    if m:
+    # "Which town in Uttar Pradesh is known as X?" -> "Kannauj is known as X."  (up to 5 words before the verb)
+    m = re.match(rf"^(?:which|what)\s+(?:[\w-]+\s+){{0,5}}?{_AUX}\s+(.+)$", body, re.I)
+    if m and not re.match(r"^which\s+of\s", body, re.I):
         out.append(f"{a} {m.group(1)} {m.group(2)}.")
     # "Which process separates camphor from sand?" -> "Sublimation separates camphor from sand."
     m = re.match(r"^(?:which|what)\s+(?:\w+\s+)?(\w+(?:s|ed))\s+(.+)$", body, re.I)
-    if m and not re.fullmatch(_AUX, m.group(1), re.I):
+    if m and not re.fullmatch(_AUX + r"|does|was|has", m.group(1), re.I):
         out.append(f"{a} {m.group(1)} {m.group(2)}.")
+    # "Which layer does water form in X?" -> "Water forms the upper layer in X."
+    # "At what temperature does ethanol boil?" -> "Ethanol boils at 78 °C."
+    m = re.match(r"^(?:(at|in|on|by|for|from)\s+)?(?:which|what)\s+[\w-]+\s+(?:does|do|did)\s+"
+                 r"((?:the\s+|a\s+|an\s+)?[\w-]+)\s+([a-z]+)\b(.*)$", body, re.I)
+    if m:
+        prep, subj, verb, rest = m.groups()
+        verb_s = verb + ("es" if re.search(r"(s|sh|ch|x|o)$", verb) else "s")
+        subj = subj[0].upper() + subj[1:]
+        out.append(f"{subj} {verb_s} {prep.lower()} {a}{rest}." if prep else f"{subj} {verb_s} {a}{rest}.")
+    # "In which year was the paperfuge invented?" -> "The paperfuge was invented in 2017."
+    m = re.match(r"^(?:(at|in|on|by|for|from|during)\s+)?(?:which|what)\s+[\w-]+\s+(was|were|is|are)\s+"
+                 r"(.+?)\s+(\w+(?:ed|en|wn|lt))\b(.*)$", body, re.I)
+    if m:
+        prep, aux, subj, part, rest = m.groups()
+        subj = subj[0].upper() + subj[1:]
+        out.append(f"{subj} {aux} {part}{rest} {prep.lower() if prep else 'by'} {a}.")
     # "What is the size range of particles in a colloid?" -> "The size range of particles in a colloid is 1 – 1000 nm."
     m = re.match(r"^what\s+(is|are)\s+(.+)$", body, re.I)
     if m and not re.search(r"\bcalled\b", body, re.I):
@@ -145,13 +166,16 @@ def claims_for(question: str, option: str) -> list[str]:
     m = re.match(r"^(.+?)\bwhich\s+(?:type|kind|form)\s+of\s+(.+)$", body, re.I)
     if m:
         out.append(f"{m.group(1)}{a} {m.group(2)}.")
-    elif re.match(r"^.+\bwhich\s+\w+$", body, re.I):              # "... 20% of which metal?" -> "... 20% of zinc."
-        out.append(re.sub(r"\bwhich\s+\w+$", a, body, flags=re.I) + ".")
+    elif re.match(r"^(?!which\b|what\b).+\bwhich\s+\w+", body, re.I):
+        # "... 20% of which metal?" -> "... 20% of zinc."
+        # "The paperfuge can help detect which diseases in remote areas?" -> "... detect malaria and anaemia in ..."
+        out.append(re.sub(r"\bwhich\s+\w+", a, body, count=1, flags=re.I) + ".")
 
     if not out:
         # no rule fits: plain question + answer. Only as a last resort: the NLI model reads
         # "Which...? Banana" badly and may call it supported.
         out.append(f"{q} {a}")
+    out += bare
     return list(dict.fromkeys(out))                               # remove duplicates, keep order
 
 
@@ -195,6 +219,10 @@ def ground(mcq: MCQ, index: ChapterIndex) -> GroundingResult:
     candidate_ids = {i for p in top_passages for i in index.sentences_in(index.passages[p])}
     global_order = np.argsort(-(index.sentence_vecs @ claim_vec)).tolist()
     candidate_ids |= set([i for i in global_order if index.sentences[i].evidence_ok][:TOP_GLOBAL_SENTENCES])
+    # also search with the QUESTION alone: a wrong answer key must not steer the search away from the right sentence
+    question_vec = encode([mcq.question])[0]
+    q_order = np.argsort(-(index.sentence_vecs @ question_vec)).tolist()
+    candidate_ids |= set([i for i in q_order if index.sentences[i].evidence_ok][:TOP_GLOBAL_SENTENCES])
     candidate_ids = sorted(candidate_ids)
     if not candidate_ids:
         return GroundingResult(0, 0, 0, 0, 0, 0, 0, "", ["UNGROUNDED"])
@@ -202,7 +230,9 @@ def ground(mcq: MCQ, index: ChapterIndex) -> GroundingResult:
     # 3 span: best sentences, each alone and with a neighbour
     sims = index.sentence_vecs[candidate_ids] @ claim_vec
     best = [candidate_ids[j] for j in np.argsort(-sims)[:TOP_SENTENCES]]
-    spans = list(dict.fromkeys(s for i in best for s in _evidence_options(index, i)))
+    q_sims = index.sentence_vecs[candidate_ids] @ question_vec
+    best += [candidate_ids[j] for j in np.argsort(-q_sims)[:2] if candidate_ids[j] not in best]
+    spans =list(dict.fromkeys(s for i in best for s in _evidence_options(index, i)))
 
     def span_text(a, b):
         page = index.pages[index.sentences[a].page]
@@ -235,8 +265,11 @@ def ground(mcq: MCQ, index: ChapterIndex) -> GroundingResult:
 
     score = float(scores[k])
     flags, better = [], None
-    if rival_support >= 0.5 and rival_support > key_support + WRONG_KEY_MARGIN:
-        flags.append("WRONG_KEY")              # the chapter supports a different option
+    if (rival_support >= 0.5 and rival_support > key_support + WRONG_KEY_MARGIN) or \
+            (rival_support >= STRONG and contradiction >= STRONG and rival_support > key_support):
+        # the chapter supports a different option. Second case: a list sentence ("solutions < 1 nm, colloids 1-1000 nm")
+        # makes the NLI model half-support the key too, but it also clearly contradicts it.
+        flags.append("WRONG_KEY")
         better = rival
     elif key_ent[k] < 0.5 and contradiction >= CONTRADICTION_MIN:
         flags.append("CONTRADICTED")           # the chapter says the opposite of the key

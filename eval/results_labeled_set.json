@@ -1,24 +1,24 @@
 {
  "summary": {
   "questions": 42,
-  "overall_accuracy": 0.786,
+  "overall_accuracy": 0.952,
   "bad_questions": 21,
-  "bad_caught": 17,
+  "bad_caught": 20,
   "good_questions": 21,
-  "good_not_failed": 16,
-  "good_strict_pass": 11,
+  "good_not_failed": 20,
+  "good_strict_pass": 15,
   "evidence_on_right_page": "20/21",
-  "wrong_key_suggested_correct_option": "6/8",
+  "wrong_key_suggested_correct_option": "7/8",
   "by_label": {
    "GOOD": {
     "n": 21,
-    "correct": 16,
-    "right_reason": 16
+    "correct": 20,
+    "right_reason": 20
    },
    "WRONG_KEY": {
     "n": 8,
-    "correct": 6,
-    "right_reason": 6
+    "correct": 7,
+    "right_reason": 7
    },
    "HALLUCINATION": {
     "n": 7,
@@ -27,25 +27,23 @@
    },
    "BAD_DISTRACTOR": {
     "n": 6,
-    "correct": 4,
-    "right_reason": 4
+    "correct": 6,
+    "right_reason": 6
    }
   },
-  "seconds": 41.8,
-  "seconds_per_question": 1.0
+  "seconds": 60.8,
+  "seconds_per_question": 1.45
  },
  "rows": [
   {
    "id": "g1",
    "label": "GOOD",
-   "verdict": "FAIL",
-   "flags": [
-    "UNGROUNDED"
-   ],
+   "verdict": "PASS",
+   "flags": [],
    "page": 2,
    "label_page": 2,
-   "correct": false,
-   "right_reason": false,
+   "correct": true,
+   "right_reason": true,
    "suggested_right_answer": null,
    "question": "Which of these is a homogeneous mixture?"
   },
@@ -156,14 +154,12 @@
   {
    "id": "g10",
    "label": "GOOD",
-   "verdict": "FAIL",
-   "flags": [
-    "UNGROUNDED"
-   ],
+   "verdict": "PASS",
+   "flags": [],
    "page": 10,
    "label_page": 10,
-   "correct": false,
-   "right_reason": false,
+   "correct": true,
+   "right_reason": true,
    "suggested_right_answer": null,
    "question": "Which town in Uttar Pradesh is known as the perfume capital of India?"
   },
@@ -182,14 +178,12 @@
   {
    "id": "g12",
    "label": "GOOD",
-   "verdict": "FAIL",
-   "flags": [
-    "UNGROUNDED"
-   ],
+   "verdict": "PASS",
+   "flags": [],
    "page": 12,
    "label_page": 12,
-   "correct": false,
-   "right_reason": false,
+   "correct": true,
+   "right_reason": true,
    "suggested_right_answer": null,
    "question": "When mustard oil and water stand in a separating funnel, which forms the upper layer?"
   },
@@ -234,14 +228,12 @@
   {
    "id": "g16",
    "label": "GOOD",
-   "verdict": "FAIL",
-   "flags": [
-    "UNGROUNDED"
-   ],
+   "verdict": "PASS",
+   "flags": [],
    "page": 15,
    "label_page": 15,
-   "correct": false,
-   "right_reason": false,
+   "correct": true,
+   "right_reason": true,
    "suggested_right_answer": null,
    "question": "The paperfuge can help detect which diseases in remote areas?"
   },
@@ -312,15 +304,15 @@
   {
    "id": "w1",
    "label": "WRONG_KEY",
-   "verdict": "FAIL",
+   "verdict": "WARN",
    "flags": [
-    "WRONG_KEY"
+    "WEAK_GROUNDING"
    ],
-   "page": 2,
+   "page": 3,
    "label_page": 2,
-   "correct": true,
-   "right_reason": true,
-   "suggested_right_answer": true,
+   "correct": false,
+   "right_reason": false,
+   "suggested_right_answer": false,
    "question": "Aerated drinks like soda contain which gas dissolved in water?"
   },
   {
@@ -340,13 +332,15 @@
   {
    "id": "w3",
    "label": "WRONG_KEY",
-   "verdict": "PASS",
-   "flags": [],
+   "verdict": "FAIL",
+   "flags": [
+    "WRONG_KEY"
+   ],
    "page": 12,
    "label_page": 12,
-   "correct": false,
-   "right_reason": false,
-   "suggested_right_answer": false,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": true,
    "question": "In a separating funnel with mustard oil and water, which layer does water form?"
   },
   {
@@ -366,15 +360,15 @@
   {
    "id": "w5",
    "label": "WRONG_KEY",
-   "verdict": "WARN",
+   "verdict": "FAIL",
    "flags": [
-    "AMBIGUOUS"
+    "WRONG_KEY"
    ],
    "page": 16,
    "label_page": 16,
-   "correct": false,
-   "right_reason": false,
-   "suggested_right_answer": false,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": true,
    "question": "What is the particle size of a solute in a solution?"
   },
   {
@@ -551,12 +545,14 @@
   {
    "id": "d3",
    "label": "BAD_DISTRACTOR",
-   "verdict": "PASS",
-   "flags": [],
+   "verdict": "FAIL",
+   "flags": [
+    "NEAR_DUPLICATE"
+   ],
    "page": 13,
    "label_page": 13,
-   "correct": false,
-   "right_reason": false,
+   "correct": true,
+   "right_reason": true,
    "suggested_right_answer": null,
    "question": "When vapour cools and changes back into a solid without becoming a liquid, the process is called:"
   },
@@ -577,14 +573,15 @@
   {
    "id": "d5",
    "label": "BAD_DISTRACTOR",
-   "verdict": "WARN",
+   "verdict": "FAIL",
    "flags": [
+    "NEAR_DUPLICATE",
     "AMBIGUOUS"
    ],
    "page": 7,
    "label_page": 7,
-   "correct": false,
-   "right_reason": false,
+   "correct": true,
+   "right_reason": true,
    "suggested_right_answer": null,
    "question": "In laboratories, the process of forming crystals from a saturated solution is called:"
   },

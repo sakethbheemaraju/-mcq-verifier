@@ -62,6 +62,15 @@ def _content_words(s: str) -> list[str]:
     return [w for w in re.findall(r"[a-z0-9]+", s.lower()) if w not in _STOP and (len(w) > 2 or w.isdigit())]
 
 
+_FILLER = {"process", "method", "technique", "the", "called", "known"}
+
+
+def _stems(s: str) -> list[str]:
+    """Word stems in order, filler words dropped: 'The deposition process' -> ['deposi'],
+    'Crystallisation' == 'Crystallization' -> ['crysta']. Order kept, so 'oil-in-water' != 'water-in-oil'."""
+    return [w[:6] for w in _content_words(s) if w not in _FILLER]
+
+
 def _named_in(option: str, text: str) -> bool:
     """Every content word of the option appears in the text (stem match: 'creams' ~ 'cream')."""
     words = _content_words(option)
@@ -138,7 +147,8 @@ def analyse(mcq: MCQ, g: GroundingResult, index: ChapterIndex) -> tuple[list[Dis
 
         flags = []
         same_words = set(_content_words(d)) == set(_content_words(key))   # "tin" vs "zinc" -> different
-        if dup >= DUPLICATE_RATIO and same_words and not numbers_differ:
+        same_stems = bool(_stems(d)) and _stems(d) == _stems(key)    # spelling variant / "X process" vs "X"
+        if (dup >= DUPLICATE_RATIO and same_words or same_stems) and not numbers_differ:
             flags.append("NEAR_DUPLICATE")
         if sim < OBVIOUS_SIM and not in_chapter and topic < OBVIOUS_TOPIC:
             flags.append("TOO_OBVIOUS")

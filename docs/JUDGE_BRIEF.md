@@ -80,6 +80,24 @@ Sublimation / Evaporation / Distillation (q13); made-up questions (q9 inventor, 
 questions the book really answers. In round 1 the verifier **rejected** one Gemini fix (q12, still not grounded) and
 sent it back. Round 2 got it right. That's why the checker is separate from the writer.
 
+### How accurate is the checker? (measured 1 Dec)
+We wrote **68 test questions** from the chapter and labeled each one by hand *before* running the checker: good
+questions, wrong answer keys, made-up facts, and silly or duplicate options. Script: `python eval/run_eval.py <set>`.
+
+| Test set | What it is | Handled correctly |
+|---|---|---|
+| Baseline, 42 questions | first run, before any fixes | 79% (33/42) |
+| Same 42 after fixes | we fixed the misses, so this number is optimistic | 95% (40/42) |
+| **Held-out, 26 new questions** | **written after the fixes, run once, never tuned on** | **81% (21/26)** |
+
+On the held-out set:
+- Bad questions caught: **10/12**. Every made-up fact was failed (4/4), and 3 of 4 wrong keys were caught, each time naming the correct option.
+- Good questions wrongly failed: **3/14**. In each case the book says it, but in different words, so the checker says "can't find proof". That's the safe direction: a teacher looks at it, and no wrong question reaches students.
+- Speed: about 1.3 s per question, offline.
+
+**Honest answer if asked:** "81% on questions it has never seen. It rarely lets a bad question through, and its usual
+mistake is being too strict. Every verdict shows the sentence it used, so a teacher can check it in seconds."
+
 ## 4. Live demo (2 minutes)
 1. Open the app → the sample NCERT chapter loads (page preview shown).
 2. **Sample quiz → "Check every answer against the chapter".**
@@ -89,7 +107,7 @@ sent it back. Round 2 got it right. That's why the checker is separate from the 
 5. (If time) **Generate with AI** → Gemini writes a fresh quiz → verify → fix.
 
 ## 5. What we build next (Day 1 evening → Day 2)
-1. **Accuracy measurement** on a labeled test set (~40 questions with known answers), with the numbers in the README.
+1. ~~Accuracy measurement~~ **done**: 81% on held-out questions (see above). Next: lower the "too strict" misses.
 2. Student practice mode ("show me the proof" on a wrong answer), if time allows.
 4. Report export (JSON / CSV), UI polish, README, deck.
 
@@ -104,6 +122,8 @@ The verifier runs **offline on a laptop**. Only the generator needs the internet
 - **"How do you know the answer key is wrong?"** We test *every* option against the same evidence sentence. If a different option is
   clearly supported, we flag WRONG_KEY and name that option.
 - **"Does it work on other chapters?"** Yes, any text PDF. Scanned image PDFs (no text layer) are not supported yet.
-- **"Speed?"** About 40 s to index a chapter (done once), then about 2 s to check each question. Gemini writes 8 questions in about 4–10 s.
+- **"How accurate is it?"** 81% on 26 hand-labeled questions it had never seen. 10 of 12 bad questions were caught, and every made-up fact was failed.
+  We also show the number *before* we tuned it (79%), so you can see we didn't just tune on our own test.
+- **"Speed?"** About 40 s to index a chapter (done once), then about 1–2 s to check each question. Gemini writes 8 questions in about 4–10 s.
 - **"Why the lite model and not the newest one?"** We measured it. Today the newest models were overloaded or took 36 s or more.
   The lite model answers in seconds, and our checker catches its weak questions anyway. That's the point of the project.

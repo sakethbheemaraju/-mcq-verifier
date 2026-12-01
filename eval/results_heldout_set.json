@@ -1,0 +1,385 @@
+{
+ "summary": {
+  "questions": 26,
+  "overall_accuracy": 0.808,
+  "bad_questions": 12,
+  "bad_caught": 10,
+  "good_questions": 14,
+  "good_not_failed": 11,
+  "good_strict_pass": 11,
+  "evidence_on_right_page": "13/14",
+  "wrong_key_suggested_correct_option": "3/4",
+  "by_label": {
+   "GOOD": {
+    "n": 14,
+    "correct": 11,
+    "right_reason": 11
+   },
+   "WRONG_KEY": {
+    "n": 4,
+    "correct": 3,
+    "right_reason": 3
+   },
+   "HALLUCINATION": {
+    "n": 4,
+    "correct": 4,
+    "right_reason": 3
+   },
+   "BAD_DISTRACTOR": {
+    "n": 4,
+    "correct": 3,
+    "right_reason": 3
+   }
+  },
+  "seconds": 33.7,
+  "seconds_per_question": 1.3
+ },
+ "rows": [
+  {
+   "id": "h1",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 5,
+   "label_page": 5,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "What is a saturated solution?"
+  },
+  {
+   "id": "h2",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 9,
+   "label_page": 9,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Which salt was obtained by boiling concentrated sea brines?"
+  },
+  {
+   "id": "h3",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 13,
+   "label_page": 13,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "In stainless steel, the amount of chromium is usually about:"
+  },
+  {
+   "id": "h4",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 15,
+   "label_page": 15,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "What is the Hindi name for alum, which is used in water purification?"
+  },
+  {
+   "id": "h5",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 14,
+   "label_page": 14,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Tea leaves in water are an example of a:"
+  },
+  {
+   "id": "h6",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 17,
+   "label_page": 17,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "In milk, what acts as the emulsifying agent?"
+  },
+  {
+   "id": "h7",
+   "label": "GOOD",
+   "verdict": "FAIL",
+   "flags": [
+    "UNGROUNDED"
+   ],
+   "page": 8,
+   "label_page": 7,
+   "correct": false,
+   "right_reason": false,
+   "suggested_right_answer": null,
+   "question": "What forms when a hot saturated copper sulfate solution is allowed to cool slowly without disturbing it?"
+  },
+  {
+   "id": "h8",
+   "label": "GOOD",
+   "verdict": "FAIL",
+   "flags": [
+    "UNGROUNDED"
+   ],
+   "page": 8,
+   "label_page": 8,
+   "correct": false,
+   "right_reason": false,
+   "suggested_right_answer": null,
+   "question": "The Mawsmai Cave, known for its natural crystal formations, is located in:"
+  },
+  {
+   "id": "h9",
+   "label": "GOOD",
+   "verdict": "FAIL",
+   "flags": [
+    "UNGROUNDED",
+    "LONGEST_ANSWER_CUE"
+   ],
+   "page": 10,
+   "label_page": 10,
+   "correct": false,
+   "right_reason": false,
+   "suggested_right_answer": null,
+   "question": "The gaseous fraction from a petroleum refinery is filled in steel cylinders and used as domestic fuel in the form of:"
+  },
+  {
+   "id": "h10",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 18,
+   "label_page": 18,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Sewage treatment involves which steps?"
+  },
+  {
+   "id": "h11",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 9,
+   "label_page": 9,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "In distillation, the vapours of the lower-boiling liquid are cooled and condensed in a:"
+  },
+  {
+   "id": "h12",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 18,
+   "label_page": 18,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Researchers are finding ways to recover which valuable material from old batteries used in mobile phones and laptops?"
+  },
+  {
+   "id": "h13",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 12,
+   "label_page": 12,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Which of the following is a heterogeneous mixture with a gas as one of the components?"
+  },
+  {
+   "id": "h14",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 7,
+   "label_page": 7,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Snowflakes are crystals formed when:"
+  },
+  {
+   "id": "hw1",
+   "label": "WRONG_KEY",
+   "verdict": "WARN",
+   "flags": [
+    "AMBIGUOUS"
+   ],
+   "page": 17,
+   "label_page": 17,
+   "correct": false,
+   "right_reason": false,
+   "suggested_right_answer": false,
+   "question": "Milk and vanishing creams are common examples of:"
+  },
+  {
+   "id": "hw2",
+   "label": "WRONG_KEY",
+   "verdict": "FAIL",
+   "flags": [
+    "WRONG_KEY"
+   ],
+   "page": 12,
+   "label_page": 12,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": true,
+   "question": "How can iron nails be separated from sawdust?"
+  },
+  {
+   "id": "hw3",
+   "label": "WRONG_KEY",
+   "verdict": "FAIL",
+   "flags": [
+    "WRONG_KEY"
+   ],
+   "page": 9,
+   "label_page": 9,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": true,
+   "question": "How was karkatch salt produced?"
+  },
+  {
+   "id": "hw4",
+   "label": "WRONG_KEY",
+   "verdict": "FAIL",
+   "flags": [
+    "WRONG_KEY"
+   ],
+   "page": 4,
+   "label_page": 4,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": true,
+   "question": "Mass by mass percentage tells us how many grams of solute are present in:"
+  },
+  {
+   "id": "hh1",
+   "label": "HALLUCINATION",
+   "verdict": "FAIL",
+   "flags": [
+    "UNGROUNDED"
+   ],
+   "page": 15,
+   "label_page": null,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Who invented the paperfuge?"
+  },
+  {
+   "id": "hh2",
+   "label": "HALLUCINATION",
+   "verdict": "FAIL",
+   "flags": [
+    "WRONG_KEY"
+   ],
+   "page": 12,
+   "label_page": null,
+   "correct": true,
+   "right_reason": false,
+   "suggested_right_answer": null,
+   "question": "What is the density of mustard oil?"
+  },
+  {
+   "id": "hh3",
+   "label": "HALLUCINATION",
+   "verdict": "FAIL",
+   "flags": [
+    "UNGROUNDED"
+   ],
+   "page": 3,
+   "label_page": null,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "How much water is used to prepare one packet of ORS?"
+  },
+  {
+   "id": "hh4",
+   "label": "HALLUCINATION",
+   "verdict": "FAIL",
+   "flags": [
+    "UNGROUNDED"
+   ],
+   "page": 3,
+   "label_page": null,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "In which year did the World Health Organization start promoting ORS worldwide?"
+  },
+  {
+   "id": "hd1",
+   "label": "BAD_DISTRACTOR",
+   "verdict": "FAIL",
+   "flags": [
+    "NEAR_DUPLICATE",
+    "AMBIGUOUS"
+   ],
+   "page": 16,
+   "label_page": 16,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "The scattering of light by particles is known as:"
+  },
+  {
+   "id": "hd2",
+   "label": "BAD_DISTRACTOR",
+   "verdict": "WARN",
+   "flags": [
+    "TOO_OBVIOUS"
+   ],
+   "page": 15,
+   "label_page": 15,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Which hand-powered device can separate blood components without electricity?"
+  },
+  {
+   "id": "hd3",
+   "label": "BAD_DISTRACTOR",
+   "verdict": "FAIL",
+   "flags": [
+    "WRONG_KEY",
+    "NEAR_DUPLICATE",
+    "DUPLICATE_OPTIONS"
+   ],
+   "page": 15,
+   "label_page": 15,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "The process in which alum makes fine suspended particles clump together is called:"
+  },
+  {
+   "id": "hd4",
+   "label": "BAD_DISTRACTOR",
+   "verdict": "FAIL",
+   "flags": [
+    "CONTRADICTED"
+   ],
+   "page": 11,
+   "label_page": 11,
+   "correct": false,
+   "right_reason": false,
+   "suggested_right_answer": null,
+   "question": "Which technique separates the different colours in black sketch-pen ink?"
+  }
+ ]
+}

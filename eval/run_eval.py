@@ -11,7 +11,7 @@ Every question in the labeled set has a human label ("_label"):
 
 Labels were written from the chapter text BEFORE running the checker on these questions, and none of them were used
 while building the checker. Options are shuffled with a fixed seed so the right answer is not always "A".
-Writes eval/results.json and eval/RESULTS.md.
+Writes eval/results_<set>.json and eval/RESULTS_<set>.md.
 """
 
 import json
@@ -129,7 +129,7 @@ def main() -> None:
     print(f"Time: {seconds:.1f} s ({seconds / len(rows):.2f} s/question, index build not counted)")
 
     out = ROOT / "eval"
-    (out / "results.json").write_text(json.dumps({"summary": summary, "rows": rows}, indent=1, ensure_ascii=False),
+    (out / f"results_{path.stem}.json").write_text(json.dumps({"summary": summary, "rows": rows}, indent=1, ensure_ascii=False),
                                       encoding="utf-8")
     misses = [x for x in rows if not x["correct"] or not x["right_reason"]]
     md = [f"# Accuracy test ({path.name}, {time.strftime('%d %b %Y')})", "",
@@ -145,8 +145,8 @@ def main() -> None:
            "## Misses", ""]
     md += [f"- `{x['id']}` ({x['label']}): got {x['verdict']} {','.join(x['flags']) or ''} - {x['question']}"
            for x in misses] or ["None."]
-    (out / "RESULTS.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-    print("\nWrote eval/results.json and eval/RESULTS.md")
+    (out / f"RESULTS_{path.stem}.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    print(f"\nWrote eval/results_{path.stem}.json and eval/RESULTS_{path.stem}.md")
 
 
 if __name__ == "__main__":

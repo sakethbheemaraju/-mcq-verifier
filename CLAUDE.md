@@ -396,3 +396,12 @@ and a multilingual model are future work) · Cost? (verification is free and off
   live st.status timeline, before/after, download fixed quiz. Sample quiz: trust 62% -> 100%, 13 s, ~3k tokens.
   - Theme: "trust layer for AI in education": GENERATE -> VERIFY -> FIX -> CERTIFY (report card + Verified badge).
   - Next: eval labeled set + run_eval.py (accuracy numbers), export CSV, README, deck. Stretch: student mode.
+- 2026-12-01: **Accuracy test DONE.** eval/run_eval.py <set> -> eval/RESULTS_<set>.md + results_<set>.json.
+  eval/labeled_set.json (42, tuning set): baseline 79% -> 95% after fixes. eval/heldout_set.json (26, written after the
+  fixes, run ONCE): **81%**, the honest headline. DO NOT tune on heldout_set; make a new held-out set if fixes are needed.
+  Fixes: claim rules ("which of these", "which N in X is", "which N does S V", "in which year was S V-ed", mid-sentence
+  "which N", leading when/while clause + bare claim), retrieval also by question alone, WRONG_KEY when rival >= 0.9 and
+  key contradiction >= 0.9 (list sentences), NEAR_DUPLICATE by stems (Crystallisation, "X process").
+  Known misses: answer stated in other words -> false UNGROUNDED (h7, h8, h9, g2); NLI says "ethanol boils at 56" is
+  supported by "acetone boils at 56" (u1, hh2: caught, wrong reason); w1 retrieval lands on page header junk.
+  - Next: README, CSV export, deck. Stretch: student mode.
