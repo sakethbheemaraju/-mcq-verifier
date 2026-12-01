@@ -426,3 +426,11 @@ and a multilingual model are future work) · Cost? (verification is free and off
   unverified in run.removed, run.final = the quiz to download. Prompt: build the question on ONE source sentence,
   copy the book's wording. Result: 46/46 PASS (1 replaced, 0 removed). App: metrics + download use run.final,
   info/warning for replaced/removed, before->after = original vs final. Safety net tested with a fake Gemini.
+- 2026-12-01: **UI/UX redesign** (app.py rewritten, same logic). Hero header + step tracker (stepper() also refreshes the
+  sidebar Gemini box), sidebar how-it-works + Start over, each step in a bordered card, quiz source = segmented
+  control, results in tabs (Overview / Questions with pills filter + search + cards + "Technical details" popover /
+  Coverage / Export CSV+JSON), fix results in tabs (Final quiz + downloads / What changed / Agent timeline), toast +
+  balloons at 100%. .streamlit/config.toml: teal primary #0F766E. Index prepared right after the chapter loads.
+  **core/embed._MODEL_LOCK**: one model job at a time; two browser tabs at once made the server 5-10x slower
+  (measured live: page ready 94 s -> 24 s cold, check 117 s -> 14 s). Screenshots via Playwright + system Edge
+  in a scratch venv (not a project dependency).

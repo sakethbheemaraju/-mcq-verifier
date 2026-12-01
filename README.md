@@ -31,6 +31,14 @@ sentence means no pass. An AI that grades its own work repeats its own mistakes.
 | **3. Verify** | Every question gets 🟢 PASS / 🟡 CHECK / 🔴 FAIL, with the **proof sentence highlighted** on its page. Every wrong option is scored 0–100 for how believable it is. You also get a **report card** with a trust score and a **coverage map** of the chapter pages the quiz tests or skips. |
 | **4. Fix** | The **agent team** rewrites only the flagged questions. The checker re-checks every fix and keeps it only if it's better. A rejected fix goes back to Gemini **with the reason**, for up to 4 rounds. A question that still can't be repaired is **replaced** by a new question from a part of the chapter the quiz doesn't test yet. Anything still unverified is **left out**, so **the downloaded quiz contains only verified questions**. A live timeline shows each step, then a before → after view. |
 
+**Using the app**
+- A step tracker at the top shows where you are (Chapter → Quiz → Check → Fix).
+- Results come in tabs: **Overview** (verdict, trust score, problem summary), **Questions** (filter by fail / check / pass
+  and search; each card shows what's wrong in plain words and the proof sentence from the book), **Coverage** and
+  **Export** (report as CSV for Excel, or JSON).
+- After a fix: the **Final quiz** with download buttons, **What changed** (before/after with proof), and the **Agent timeline**.
+- **↺ Start over** in the sidebar resets everything.
+
 **Problems it finds**
 
 | Flag | Meaning |
