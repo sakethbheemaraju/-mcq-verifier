@@ -405,3 +405,9 @@ and a multilingual model are future work) · Cost? (verification is free and off
   Known misses: answer stated in other words -> false UNGROUNDED (h7, h8, h9, g2); NLI says "ethanol boils at 56" is
   supported by "acetone boils at 56" (u1, hh2: caught, wrong reason); w1 retrieval lands on page header junk.
   - Next: README, CSV export, deck. Stretch: student mode.
+- 2026-12-01: **Verify speed-up** (user: verifying slower than Gemini generating). 95% of time was NLI. Fixes: NLI answer cache
+  (embed._NLI_CACHE), all cores, ground_all = 2 big NLI batches (_prepare/_focus/_finish), distractor NLI pre-batched
+  (hits grounding's cache), MAX_SPANS=6 pieces per question (was up to 12), app keeps results in session_state (no
+  re-check on every click). 8-question quiz: 15.7 s -> ~5 s; 13-question sample: 10 s in app, reruns 0.1 s.
+  Accuracy re-run after the change: labeled 95% (same), held-out 85% (was 81%; hw1 now caught, not tuned for).
+  NOTE: timings double if the app is checking a quiz at the same time (CPU shared).

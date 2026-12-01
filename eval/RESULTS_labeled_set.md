@@ -13,7 +13,7 @@
 - Good questions wrongly failed: **1/21** (clean PASS: 15/21)
 - Evidence found on the right page: 20/21
 - Wrong answer keys where the checker named the correct option: 7/8
-- Speed: 1.45 s per question on a laptop CPU, no internet
+- Speed: 0.64 s per question on a laptop CPU, no internet
 
 ## Misses
 

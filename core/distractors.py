@@ -194,4 +194,10 @@ def analyse(mcq: MCQ, g: GroundingResult, index: ChapterIndex) -> tuple[list[Dis
 
 
 def analyse_all(mcqs: list[MCQ], results: list[GroundingResult], index: ChapterIndex):
+    # one big NLI batch for every "is this wrong option also true?" check (the model is faster in bulk);
+    # analyse() then reads the answers from the cache
+    nli([(g.evidence, c) for m, g in zip(mcqs, results)
+         if g.flags in ([], ["WEAK_GROUNDING"]) and g.evidence
+         for i, d in enumerate(m.options) if i != m.answer_index and not _META.search(d)
+         for c in claims_for(m.question, d)])
     return [analyse(m, g, index) for m, g in zip(mcqs, results)]

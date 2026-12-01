@@ -21,6 +21,7 @@ TOP_PASSAGES = 5
 TOP_GLOBAL_SENTENCES = 5  # also the closest single sentences from the whole chapter
 TOP_SENTENCES = 3         # best sentences checked with NLI (each alone + with neighbours)
 TOP_SPANS_FOR_OPTIONS = 2 # evidence pieces used when comparing all options
+MAX_SPANS = 6             # evidence pieces checked with NLI per question (speed: was up to 12)
 W_SIMILARITY = 0.4
 W_ENTAILMENT = 0.6
 GROUNDED_MIN = 0.60       # >= this: grounded
@@ -210,6 +211,11 @@ def _support(evidence: list[str], claims: list[str]) -> tuple[np.ndarray, np.nda
 
 
 def ground(mcq: MCQ, index: ChapterIndex) -> GroundingResult:
+    return _finish(mcq, index, _prepare(mcq, index))
+
+
+def _prepare(mcq: MCQ, index: ChapterIndex):
+    """Steps 1-3 (claims, retrieval, spans). Cheap: no NLI yet. None = nothing to check against."""
     key_claims = claims_for(mcq.question, mcq.answer)
     claim_vec = encode([" ".join(key_claims[:2])])[0]
 
@@ -225,7 +231,7 @@ def ground(mcq: MCQ, index: ChapterIndex) -> GroundingResult:
     candidate_ids |= set([i for i in q_order if index.sentences[i].evidence_ok][:TOP_GLOBAL_SENTENCES])
     candidate_ids = sorted(candidate_ids)
     if not candidate_ids:
-        return GroundingResult(0, 0, 0, 0, 0, 0, 0, "", ["UNGROUNDED"])
+        return None
 
     # 3 span: best sentences, each alone and with a neighbour
     sims = index.sentence_vecs[candidate_ids] @ claim_vec
@@ -239,17 +245,46 @@ def ground(mcq: MCQ, index: ChapterIndex) -> GroundingResult:
         return page.text[index.sentences[a].start : index.sentences[b].end]
 
     texts = [span_text(a, b) for a, b in spans]
-    span_sims = np.clip(encode(texts) @ claim_vec, 0, 1)
+    text_vecs = encode(texts)
+    span_sims = np.clip(text_vecs @ claim_vec, 0, 1)
+    # speed: only the most relevant pieces go to the (slow) NLI model. Ranked by the better of claim / question
+    # similarity, so the question-only search (wrong-key protection) still gets its pieces in.
+    q_span = np.clip(text_vecs @ question_vec, 0, 1)
+    keep = sorted(np.argsort(-np.maximum(span_sims, q_span))[:MAX_SPANS])
+    spans, texts, span_sims = [spans[j] for j in keep], [texts[j] for j in keep], span_sims[keep]
+    return key_claims, spans, texts, span_sims
 
-    # 4 verify: support for the key; the evidence with the best combined score wins
+
+def _key_pairs(prep) -> list[tuple[str, str]]:
+    key_claims, _, texts, _ = prep
+    return [(e, c) for e in texts for c in key_claims]
+
+
+def _focus(prep):
+    """Step 4: support for the key on every span; the best spans are used to compare all options."""
+    key_claims, _, texts, span_sims = prep
     key_ent, key_con = _support(texts, key_claims)
     scores = W_SIMILARITY * span_sims + W_ENTAILMENT * key_ent
+    order = list(np.argsort(-scores)[:TOP_SPANS_FOR_OPTIONS])
+    return key_ent, key_con, scores, order, [texts[j] for j in order]
+
+
+def _option_pairs(mcq: MCQ, focus: list[str]) -> list[tuple[str, str]]:
+    return [(e, c) for i, o in enumerate(mcq.options) if i != mcq.answer_index
+            for e in focus for c in claims_for(mcq.question, o)]
+
+
+def _finish(mcq: MCQ, index: ChapterIndex, prep) -> GroundingResult:
+    if prep is None:
+        return GroundingResult(0, 0, 0, 0, 0, 0, 0, "", ["UNGROUNDED"])
+    _, spans, texts, span_sims = prep
+
+    # 4 verify: support for the key; the evidence with the best combined score wins
+    key_ent, key_con, scores, order, focus = _focus(prep)
     k = int(np.argmax(scores))
     a, b = spans[k]
 
     # 5 compare: support for EVERY option, on the most relevant evidence pieces
-    order = list(np.argsort(-scores)[:TOP_SPANS_FOR_OPTIONS])
-    focus = [texts[j] for j in order]
     option_support = []
     for i, option in enumerate(mcq.options):
         if i == mcq.answer_index:
@@ -294,4 +329,9 @@ def ground(mcq: MCQ, index: ChapterIndex) -> GroundingResult:
 
 
 def ground_all(mcqs: list[MCQ], index: ChapterIndex) -> list[GroundingResult]:
-    return [ground(m, index) for m in mcqs]
+    """Same result as ground() per question, but the NLI model gets ALL questions' pairs in two big batches
+    (key support, then the other options) instead of many small calls: measured ~2x faster on CPU."""
+    preps = [_prepare(m, index) for m in mcqs]
+    nli([p for prep in preps if prep for p in _key_pairs(prep)])
+    nli([p for m, prep in zip(mcqs, preps) if prep for p in _option_pairs(m, _focus(prep)[4])])
+    return [_finish(m, index, prep) for m, prep in zip(mcqs, preps)]

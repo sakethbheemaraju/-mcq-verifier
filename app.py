@@ -1,6 +1,7 @@
 import html
 import json
 import os
+import time
 from pathlib import Path
 
 os.environ.setdefault("HF_HUB_OFFLINE", "1")                  # models come from the local cache (download_models.py)
@@ -161,9 +162,15 @@ if st.session_state.get("checked_for") != (hash(pdf_bytes), tuple(m.id + m.quest
 
 index = build_index(pdf_bytes)
 passage_by_id = {p.id: p for p in passages}
-with st.spinner("Finding the evidence for every answer and scoring every option..."):
-    results = ground_all(mcqs, index)
-    reports = verdicts(mcqs, results, analyse_all(mcqs, results, index))
+verify_key = (hash(pdf_bytes), tuple((m.id, m.question, tuple(m.options), m.answer_index) for m in mcqs))
+if st.session_state.get("verified", (None,))[0] != verify_key:   # clicks elsewhere must not re-check the quiz
+    with st.spinner("Finding the evidence for every answer and scoring every option..."):
+        t0 = time.time()
+        results = ground_all(mcqs, index)
+        reports = verdicts(mcqs, results, analyse_all(mcqs, results, index))
+        st.session_state.verified = (verify_key, results, reports, time.time() - t0)
+_, results, reports, verify_seconds = st.session_state.verified
+st.caption(f"Checked {len(mcqs)} questions in {verify_seconds:.1f} s, offline.")
 
 # ---- report card ------------------------------------------------------------
 n = len(reports)
