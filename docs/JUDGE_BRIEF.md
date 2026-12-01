@@ -90,12 +90,12 @@ questions, wrong answer keys, made-up facts, and silly or duplicate options. Scr
 | Same 42 after fixes | we fixed the misses, so this number is optimistic | 95% (40/42) |
 | **Held-out, 26 new questions** | **written after the fixes, never tuned on** | **81% (21/26)** on the first run, **85% (22/26)** after the speed-up |
 
-On the held-out set:
-- Bad questions caught: **10/12**. Every made-up fact was failed (4/4), and 3 of 4 wrong keys were caught, each time naming the correct option.
+On the held-out set (current code):
+- Bad questions caught: **11/12**. Every made-up fact was failed (4/4), and every wrong key was caught (4/4), each time naming the correct option.
 - Good questions wrongly failed: **3/14**. In each case the book says it, but in different words, so the checker says "can't find proof". That's the safe direction: a teacher looks at it, and no wrong question reaches students.
 - Speed: about 0.7 s per question, offline (8 questions in about 5 s, as fast as Gemini writes them).
 
-**Honest answer if asked:** "81% on questions it has never seen. It rarely lets a bad question through, and its usual
+**Honest answer if asked:** "85% on questions it has never seen (81% on the very first run). It rarely lets a bad question through, and its usual
 mistake is being too strict. Every verdict shows the sentence it used, so a teacher can check it in seconds."
 
 ## 4. Live demo (2 minutes)
@@ -107,9 +107,9 @@ mistake is being too strict. Every verdict shows the sentence it used, so a teac
 5. (If time) **Generate with AI** → Gemini writes a fresh quiz → verify → fix.
 
 ## 5. What we build next (Day 1 evening → Day 2)
-1. ~~Accuracy measurement~~ **done**: 81% on held-out questions (see above). Next: lower the "too strict" misses.
+1. ~~Accuracy measurement~~ **done**: 85% on held-out questions (see above). ~~Speed~~ **done**: 3x faster. ~~README~~ **done**. Next: lower the "too strict" misses.
 2. Student practice mode ("show me the proof" on a wrong answer), if time allows.
-4. Report export (JSON / CSV), UI polish, README, deck.
+4. Report export (CSV), UI polish, deck.
 
 ## 6. Tech stack (all free, declared)
 `pdfplumber` (PDF text) · `sentence-transformers` all-MiniLM-L6-v2 (retrieval) · `cross-encoder/nli-deberta-v3-base`
@@ -122,7 +122,7 @@ The verifier runs **offline on a laptop**. Only the generator needs the internet
 - **"How do you know the answer key is wrong?"** We test *every* option against the same evidence sentence. If a different option is
   clearly supported, we flag WRONG_KEY and name that option.
 - **"Does it work on other chapters?"** Yes, any text PDF. Scanned image PDFs (no text layer) are not supported yet.
-- **"How accurate is it?"** 81% on 26 hand-labeled questions it had never seen. 10 of 12 bad questions were caught, and every made-up fact was failed.
+- **"How accurate is it?"** 85% on 26 hand-labeled questions it had never seen (81% on the first run). 11 of 12 bad questions were caught, and every made-up fact and every wrong key was caught.
   We also show the number *before* we tuned it (79%), so you can see we didn't just tune on our own test.
 - **"Speed?"** About 10–20 s to index a chapter (done once), then about 0.7 s per question: 8 questions in about 5 s, as fast as Gemini writes them. Clicking around after that is instant. Gemini writes 8 questions in about 4–10 s.
 - **"Why the lite model and not the newest one?"** We measured it. Today the newest models were overloaded or took 36 s or more.

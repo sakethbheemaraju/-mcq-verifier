@@ -411,3 +411,6 @@ and a multilingual model are future work) · Cost? (verification is free and off
   re-check on every click). 8-question quiz: 15.7 s -> ~5 s; 13-question sample: 10 s in app, reruns 0.1 s.
   Accuracy re-run after the change: labeled 95% (same), held-out 85% (was 81%; hw1 now caught, not tuned for).
   NOTE: timings double if the app is checking a quiz at the same time (CPU shared).
+- 2026-12-01: **README.md written** (pitch, flags, accuracy table, setup, PDF download note, eval commands, how it works,
+  layout, stack, limits). Judge brief synced to current numbers (held-out 85%, 11/12 caught, 4/4 wrong keys).
+  - Next: CSV export of the report, then the deck. Stretch: student mode.
