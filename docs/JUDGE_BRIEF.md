@@ -88,12 +88,12 @@ questions, wrong answer keys, made-up facts, and silly or duplicate options. Scr
 |---|---|---|
 | Baseline, 42 questions | first run, before any fixes | 79% (33/42) |
 | Same 42 after fixes | we fixed the misses, so this number is optimistic | 95% (40/42) |
-| **Held-out, 26 new questions** | **written after the fixes, run once, never tuned on** | **81% (21/26)** |
+| **Held-out, 26 new questions** | **written after the fixes, never tuned on** | **81% (21/26)** on the first run, **85% (22/26)** after the speed-up |
 
 On the held-out set:
 - Bad questions caught: **10/12**. Every made-up fact was failed (4/4), and 3 of 4 wrong keys were caught, each time naming the correct option.
 - Good questions wrongly failed: **3/14**. In each case the book says it, but in different words, so the checker says "can't find proof". That's the safe direction: a teacher looks at it, and no wrong question reaches students.
-- Speed: about 1.3 s per question, offline.
+- Speed: about 0.7 s per question, offline (8 questions in about 5 s, as fast as Gemini writes them).
 
 **Honest answer if asked:** "81% on questions it has never seen. It rarely lets a bad question through, and its usual
 mistake is being too strict. Every verdict shows the sentence it used, so a teacher can check it in seconds."
@@ -124,6 +124,6 @@ The verifier runs **offline on a laptop**. Only the generator needs the internet
 - **"Does it work on other chapters?"** Yes, any text PDF. Scanned image PDFs (no text layer) are not supported yet.
 - **"How accurate is it?"** 81% on 26 hand-labeled questions it had never seen. 10 of 12 bad questions were caught, and every made-up fact was failed.
   We also show the number *before* we tuned it (79%), so you can see we didn't just tune on our own test.
-- **"Speed?"** About 40 s to index a chapter (done once), then about 1–2 s to check each question. Gemini writes 8 questions in about 4–10 s.
+- **"Speed?"** About 10–20 s to index a chapter (done once), then about 0.7 s per question: 8 questions in about 5 s, as fast as Gemini writes them. Clicking around after that is instant. Gemini writes 8 questions in about 4–10 s.
 - **"Why the lite model and not the newest one?"** We measured it. Today the newest models were overloaded or took 36 s or more.
   The lite model answers in seconds, and our checker catches its weak questions anyway. That's the point of the project.
