@@ -1,0 +1,606 @@
+{
+ "summary": {
+  "questions": 42,
+  "overall_accuracy": 0.786,
+  "bad_questions": 21,
+  "bad_caught": 17,
+  "good_questions": 21,
+  "good_not_failed": 16,
+  "good_strict_pass": 11,
+  "evidence_on_right_page": "20/21",
+  "wrong_key_suggested_correct_option": "6/8",
+  "by_label": {
+   "GOOD": {
+    "n": 21,
+    "correct": 16,
+    "right_reason": 16
+   },
+   "WRONG_KEY": {
+    "n": 8,
+    "correct": 6,
+    "right_reason": 6
+   },
+   "HALLUCINATION": {
+    "n": 7,
+    "correct": 7,
+    "right_reason": 5
+   },
+   "BAD_DISTRACTOR": {
+    "n": 6,
+    "correct": 4,
+    "right_reason": 4
+   }
+  },
+  "seconds": 41.8,
+  "seconds_per_question": 1.0
+ },
+ "rows": [
+  {
+   "id": "g1",
+   "label": "GOOD",
+   "verdict": "FAIL",
+   "flags": [
+    "UNGROUNDED"
+   ],
+   "page": 2,
+   "label_page": 2,
+   "correct": false,
+   "right_reason": false,
+   "suggested_right_answer": null,
+   "question": "Which of these is a homogeneous mixture?"
+  },
+  {
+   "id": "g2",
+   "label": "GOOD",
+   "verdict": "FAIL",
+   "flags": [
+    "CONTRADICTED",
+    "NEAR_DUPLICATE",
+    "GRAMMAR_CUE"
+   ],
+   "page": 4,
+   "label_page": 4,
+   "correct": false,
+   "right_reason": false,
+   "suggested_right_answer": null,
+   "question": "Mass by volume percentage tells us how many grams of solute are present in:"
+  },
+  {
+   "id": "g3",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 5,
+   "label_page": 5,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "A saline drip used in hospitals is usually what concentration of sodium chloride in water?"
+  },
+  {
+   "id": "g4",
+   "label": "GOOD",
+   "verdict": "WARN",
+   "flags": [
+    "WEAK_GROUNDING"
+   ],
+   "page": 5,
+   "label_page": 5,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "How does the solubility of a solid solute in a liquid solvent generally change as the temperature increases?"
+  },
+  {
+   "id": "g5",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 6,
+   "label_page": 6,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "A graph of solubility versus temperature is called a:"
+  },
+  {
+   "id": "g6",
+   "label": "GOOD",
+   "verdict": "WARN",
+   "flags": [
+    "TOO_OBVIOUS"
+   ],
+   "page": 6,
+   "label_page": 6,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "A crystal is a solid made up of particles arranged in a:"
+  },
+  {
+   "id": "g7",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 10,
+   "label_page": 9,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Distillation can separate two miscible liquids whose boiling points differ by at least about:"
+  },
+  {
+   "id": "g8",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 10,
+   "label_page": 10,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Which traditional distillation method is used in Kannauj to make Mitti ka Ittar?"
+  },
+  {
+   "id": "g9",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 10,
+   "label_page": 10,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Fractional distillation separates components whose boiling points differ by:"
+  },
+  {
+   "id": "g10",
+   "label": "GOOD",
+   "verdict": "FAIL",
+   "flags": [
+    "UNGROUNDED"
+   ],
+   "page": 10,
+   "label_page": 10,
+   "correct": false,
+   "right_reason": false,
+   "suggested_right_answer": null,
+   "question": "Which town in Uttar Pradesh is known as the perfume capital of India?"
+  },
+  {
+   "id": "g11",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 11,
+   "label_page": 11,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "In the word 'chromatography', the Greek word 'chroma' means:"
+  },
+  {
+   "id": "g12",
+   "label": "GOOD",
+   "verdict": "FAIL",
+   "flags": [
+    "UNGROUNDED"
+   ],
+   "page": 12,
+   "label_page": 12,
+   "correct": false,
+   "right_reason": false,
+   "suggested_right_answer": null,
+   "question": "When mustard oil and water stand in a separating funnel, which forms the upper layer?"
+  },
+  {
+   "id": "g13",
+   "label": "GOOD",
+   "verdict": "WARN",
+   "flags": [
+    "LONGEST_ANSWER_CUE"
+   ],
+   "page": 12,
+   "label_page": 12,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "A mixture of hydrogen and oxygen used as rocket fuel is an example of a:"
+  },
+  {
+   "id": "g14",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 13,
+   "label_page": 13,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Solid carbon dioxide (dry ice), used for ice cream storage, undergoes:"
+  },
+  {
+   "id": "g15",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 13,
+   "label_page": 13,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Bronze is a mixture of approximately 80% copper and 20% of which metal?"
+  },
+  {
+   "id": "g16",
+   "label": "GOOD",
+   "verdict": "FAIL",
+   "flags": [
+    "UNGROUNDED"
+   ],
+   "page": 15,
+   "label_page": 15,
+   "correct": false,
+   "right_reason": false,
+   "suggested_right_answer": null,
+   "question": "The paperfuge can help detect which diseases in remote areas?"
+  },
+  {
+   "id": "g17",
+   "label": "GOOD",
+   "verdict": "WARN",
+   "flags": [
+    "LONGEST_ANSWER_CUE"
+   ],
+   "page": 15,
+   "label_page": 15,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "When cheese (paneer) is made from milk, what is used as the coagulant?"
+  },
+  {
+   "id": "g18",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 15,
+   "label_page": 15,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Which of the following is a colloid?"
+  },
+  {
+   "id": "g19",
+   "label": "GOOD",
+   "verdict": "WARN",
+   "flags": [
+    "AMBIGUOUS"
+   ],
+   "page": 17,
+   "label_page": 17,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Butter is an example of which type of emulsion?"
+  },
+  {
+   "id": "g20",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 3,
+   "label_page": 3,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Who first developed the treatment for dehydration and formulated ORS?"
+  },
+  {
+   "id": "g21",
+   "label": "GOOD",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 16,
+   "label_page": 16,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Unlike a suspension, the particles in a colloid:"
+  },
+  {
+   "id": "w1",
+   "label": "WRONG_KEY",
+   "verdict": "FAIL",
+   "flags": [
+    "WRONG_KEY"
+   ],
+   "page": 2,
+   "label_page": 2,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": true,
+   "question": "Aerated drinks like soda contain which gas dissolved in water?"
+  },
+  {
+   "id": "w2",
+   "label": "WRONG_KEY",
+   "verdict": "FAIL",
+   "flags": [
+    "WRONG_KEY"
+   ],
+   "page": 5,
+   "label_page": 5,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": true,
+   "question": "Volume by volume percentage is used when:"
+  },
+  {
+   "id": "w3",
+   "label": "WRONG_KEY",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 12,
+   "label_page": 12,
+   "correct": false,
+   "right_reason": false,
+   "suggested_right_answer": false,
+   "question": "In a separating funnel with mustard oil and water, which layer does water form?"
+  },
+  {
+   "id": "w4",
+   "label": "WRONG_KEY",
+   "verdict": "FAIL",
+   "flags": [
+    "WRONG_KEY"
+   ],
+   "page": 13,
+   "label_page": 13,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": true,
+   "question": "Can physical methods separate the components of an alloy?"
+  },
+  {
+   "id": "w5",
+   "label": "WRONG_KEY",
+   "verdict": "WARN",
+   "flags": [
+    "AMBIGUOUS"
+   ],
+   "page": 16,
+   "label_page": 16,
+   "correct": false,
+   "right_reason": false,
+   "suggested_right_answer": false,
+   "question": "What is the particle size of a solute in a solution?"
+  },
+  {
+   "id": "w6",
+   "label": "WRONG_KEY",
+   "verdict": "FAIL",
+   "flags": [
+    "WRONG_KEY"
+   ],
+   "page": 14,
+   "label_page": 14,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": true,
+   "question": "During centrifugation, what happens to the heavier particles?"
+  },
+  {
+   "id": "w7",
+   "label": "WRONG_KEY",
+   "verdict": "FAIL",
+   "flags": [
+    "WRONG_KEY"
+   ],
+   "page": 17,
+   "label_page": 17,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": true,
+   "question": "Scattering of light occurs when light passes through:"
+  },
+  {
+   "id": "w8",
+   "label": "WRONG_KEY",
+   "verdict": "FAIL",
+   "flags": [
+    "WRONG_KEY",
+    "TOO_OBVIOUS"
+   ],
+   "page": 16,
+   "label_page": 16,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": true,
+   "question": "Which scientist first explained the scattering of light by particles?"
+  },
+  {
+   "id": "u1",
+   "label": "HALLUCINATION",
+   "verdict": "FAIL",
+   "flags": [
+    "WRONG_KEY"
+   ],
+   "page": 10,
+   "label_page": null,
+   "correct": true,
+   "right_reason": false,
+   "suggested_right_answer": null,
+   "question": "At what temperature does ethanol boil?"
+  },
+  {
+   "id": "u2",
+   "label": "HALLUCINATION",
+   "verdict": "FAIL",
+   "flags": [
+    "CONTRADICTED"
+   ],
+   "page": 15,
+   "label_page": null,
+   "correct": true,
+   "right_reason": false,
+   "suggested_right_answer": null,
+   "question": "In which year was the paperfuge invented?"
+  },
+  {
+   "id": "u3",
+   "label": "HALLUCINATION",
+   "verdict": "FAIL",
+   "flags": [
+    "UNGROUNDED"
+   ],
+   "page": 8,
+   "label_page": null,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "What is the chemical formula of copper sulfate?"
+  },
+  {
+   "id": "u4",
+   "label": "HALLUCINATION",
+   "verdict": "FAIL",
+   "flags": [
+    "UNGROUNDED"
+   ],
+   "page": 15,
+   "label_page": null,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "At about how many rotations per minute does a laboratory centrifuge usually spin?"
+  },
+  {
+   "id": "u5",
+   "label": "HALLUCINATION",
+   "verdict": "FAIL",
+   "flags": [
+    "UNGROUNDED"
+   ],
+   "page": 17,
+   "label_page": null,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Which gas makes up about 78% of the air?"
+  },
+  {
+   "id": "u6",
+   "label": "HALLUCINATION",
+   "verdict": "FAIL",
+   "flags": [
+    "UNGROUNDED"
+   ],
+   "page": 20,
+   "label_page": null,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "What is the melting point of naphthalene?"
+  },
+  {
+   "id": "u7",
+   "label": "HALLUCINATION",
+   "verdict": "FAIL",
+   "flags": [
+    "UNGROUNDED"
+   ],
+   "page": 9,
+   "label_page": null,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Which Indian state produces the most salt from sea water?"
+  },
+  {
+   "id": "d1",
+   "label": "BAD_DISTRACTOR",
+   "verdict": "WARN",
+   "flags": [
+    "TOO_OBVIOUS"
+   ],
+   "page": 13,
+   "label_page": 13,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "The change of a solid directly into vapour without becoming a liquid is called:"
+  },
+  {
+   "id": "d2",
+   "label": "BAD_DISTRACTOR",
+   "verdict": "FAIL",
+   "flags": [
+    "NEAR_DUPLICATE",
+    "AMBIGUOUS",
+    "DUPLICATE_OPTIONS"
+   ],
+   "page": 18,
+   "label_page": 12,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Which apparatus is used to separate two immiscible liquids?"
+  },
+  {
+   "id": "d3",
+   "label": "BAD_DISTRACTOR",
+   "verdict": "PASS",
+   "flags": [],
+   "page": 13,
+   "label_page": 13,
+   "correct": false,
+   "right_reason": false,
+   "suggested_right_answer": null,
+   "question": "When vapour cools and changes back into a solid without becoming a liquid, the process is called:"
+  },
+  {
+   "id": "d4",
+   "label": "BAD_DISTRACTOR",
+   "verdict": "WARN",
+   "flags": [
+    "TOO_OBVIOUS"
+   ],
+   "page": 15,
+   "label_page": 15,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "In water purification, alum acts as a:"
+  },
+  {
+   "id": "d5",
+   "label": "BAD_DISTRACTOR",
+   "verdict": "WARN",
+   "flags": [
+    "AMBIGUOUS"
+   ],
+   "page": 7,
+   "label_page": 7,
+   "correct": false,
+   "right_reason": false,
+   "suggested_right_answer": null,
+   "question": "In laboratories, the process of forming crystals from a saturated solution is called:"
+  },
+  {
+   "id": "d6",
+   "label": "BAD_DISTRACTOR",
+   "verdict": "WARN",
+   "flags": [
+    "TOO_OBVIOUS"
+   ],
+   "page": 14,
+   "label_page": 14,
+   "correct": true,
+   "right_reason": true,
+   "suggested_right_answer": null,
+   "question": "Which method is used in laboratories to separate the components of blood?"
+  }
+ ]
+}
