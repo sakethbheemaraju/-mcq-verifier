@@ -26,7 +26,7 @@ sentence means no pass. An AI that grades its own work repeats its own mistakes.
 
 | Step | What you see |
 |---|---|
-| **1. Chapter** | Upload any text PDF, or use the sample chapter. |
+| **1. Chapter** | Upload **one or more** text PDFs, or use the sample chapter. Several PDFs (e.g. 3 chapters for one test) are checked as **one source**, and every proof says which file it came from ("page 4 of chapter2.pdf"). |
 | **2. Quiz** | Upload a quiz (JSON), use the sample quiz, or click **Generate with AI** (Gemini). |
 | **3. Verify** | Every question gets 🟢 PASS / 🟡 CHECK / 🔴 FAIL, with the **proof sentence highlighted** on its page. Every wrong option is scored 0–100 for how believable it is. You also get a **report card** with a trust score and a **coverage map** of the chapter pages the quiz tests or skips. |
 | **4. Fix** | The **agent team** rewrites only the flagged questions. The checker re-checks each fix, keeps it only if it's better, and gives Gemini one more try if not. A live timeline shows each step, then a before → after view. You can download the fixed quiz. |
@@ -86,7 +86,7 @@ streamlit run app.py           # opens http://localhost:8501
 
 **Sample chapter.** The textbook PDF isn't in the repo (copyright, size). Download the NCERT science chapter
 *"Exploring Mixtures and their Separation"* from [ncert.nic.in/textbook.php](https://ncert.nic.in/textbook.php) and
-save it as `data/samples/chapter.pdf`. You can also upload any other text PDF in the app.
+save it as `data/samples/chapter.pdf`. You can also upload any other text PDFs in the app, several at once.
 
 **Gemini (optional).** You only need it for **Generate with AI** and **🛠 Fix**. Checking a quiz works without it.
 ```bash

@@ -30,10 +30,10 @@ _STARTS_WITH_Q1 = re.compile(
     r"Write|Describe|Classify|Distinguish|Differentiate|List|Answer|Read|Select|Tick|Complete)\b")
 
 
-def exercise_start(index: ChapterIndex) -> int | None:
+def exercise_start(index: ChapterIndex, numbers: list[int] | None = None) -> int | None:
     """The page where the end-of-chapter exercises begin: in the second half of the chapter, the first page
     that has an 'Exercises' heading or starts with question '1.' (NCERT sample: page 19)."""
-    numbers = sorted(index.pages)
+    numbers = sorted(numbers if numbers is not None else index.pages)
     for no in numbers[len(numbers) // 2:]:
         text = index.pages[no].text
         if _EXERCISE_HEADING.search(text[:300]) or _STARTS_WITH_Q1.match(text):
@@ -42,9 +42,17 @@ def exercise_start(index: ChapterIndex) -> int | None:
 
 
 def teaching_pages(index: ChapterIndex) -> dict[int, bool]:
-    """True for pages with teaching text; False for the exercise section and near-empty pages."""
-    start = exercise_start(index)
-    return {no: len(page.text) > 200 and (start is None or no < start) for no, page in index.pages.items()}
+    """True for pages with teaching text; False for the exercise section and near-empty pages.
+    With several PDFs, each file is its own chapter with its own exercise section."""
+    files: dict[str, list[int]] = {}
+    for no, page in index.pages.items():
+        files.setdefault(page.source, []).append(no)
+    out = {}
+    for numbers in files.values():
+        start = exercise_start(index, numbers)
+        for no in numbers:
+            out[no] = len(index.pages[no].text) > 200 and (start is None or no < start)
+    return out
 
 
 def coverage(index: ChapterIndex, reports: list[QuestionReport]) -> list[PageCoverage]:

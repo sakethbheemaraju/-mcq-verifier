@@ -17,7 +17,7 @@ from core.coverage import coverage
 from core.coverage import summary as cov_summary
 from core.distractors import analyse_all
 from core.scoring import FAIL_FLAGS, FLAG_HELP, trust_score, verdicts
-from core.ingest import ingest
+from core.ingest import ingest_many
 from core.quiz import QuizError, load_quiz
 
 SAMPLE_PDF = Path("data/samples/chapter.pdf")
@@ -30,17 +30,18 @@ st.title("GroundCheck")
 st.caption("Source-Grounded MCQ & Distractor Verifier")
 
 
-@st.cache_data(show_spinner="Reading the PDF...")
-def load_pdf(pdf_bytes: bytes):
-    """Cached by the file's bytes: the same PDF is read only once."""
+@st.cache_data(show_spinner="Reading the PDFs...")
+def load_pdfs(files: tuple[tuple[str, bytes], ...]):
+    """Cached by the files' names + bytes: the same set of PDFs is read only once.
+    Several PDFs become ONE source: all their pages are searched together."""
     import io
 
-    return ingest(io.BytesIO(pdf_bytes))
+    return ingest_many([(name, io.BytesIO(data)) for name, data in files])
 
 
 @st.cache_resource(show_spinner="Building the search index (first time loads the AI models)...")
-def build_index(pdf_bytes: bytes) -> ChapterIndex:
-    pages, passages = load_pdf(pdf_bytes)
+def build_index(files: tuple[tuple[str, bytes], ...]) -> ChapterIndex:
+    pages, passages = load_pdfs(files)
     return ChapterIndex(pages, passages)
 
 
@@ -57,34 +58,46 @@ def highlight(page_text: str, start: int, end: int, context: int = 250) -> str:
 
 # ---- 1. Chapter -------------------------------------------------------------
 st.header("1. Chapter")
-uploaded = st.file_uploader("Upload a textbook chapter (PDF)", type="pdf")
-use_sample = st.toggle("Use the sample chapter (NCERT Class 9: Exploring Mixtures)", value=uploaded is None)
+uploaded = st.file_uploader("Upload textbook chapters (one or more PDFs: they are checked as one source)",
+                            type="pdf", accept_multiple_files=True)
+use_sample = st.toggle("Use the sample chapter (NCERT Class 9: Exploring Mixtures)", value=not uploaded)
 
-if uploaded is not None and not use_sample:
-    pdf_bytes = uploaded.getvalue()
+if uploaded and not use_sample:
+    files = tuple((f.name, f.getvalue()) for f in uploaded)
 elif use_sample and SAMPLE_PDF.exists():
-    pdf_bytes = SAMPLE_PDF.read_bytes()
+    files = (("chapter.pdf", SAMPLE_PDF.read_bytes()),)
 else:
-    st.info("Upload a PDF to begin.")
+    st.info("Upload one or more PDFs to begin.")
     st.stop()
 
-pages, passages = load_pdf(pdf_bytes)
+source_key = hash(files)            # changes when any file is added, removed or different
+pages, passages = load_pdfs(files)
+page_by_no = {p.number: p for p in pages}
 
-empty_pages = [p.number for p in pages if len(p.text) < 40]
-c1, c2, c3 = st.columns(3)
-c1.metric("Pages", len(pages))
-c2.metric("Passages", len(passages))
-c3.metric("Pages without text", len(empty_pages))
+
+def page_label(no: int) -> str:
+    """'page 4 of chapter2.pdf' with several PDFs, 'page 4' with one."""
+    return page_by_no[no].label if no in page_by_no else f"page {no}"
+
+
+empty_pages = [p.label for p in pages if len(p.text) < 40]
+c1, c2, c3, c4 = st.columns(4)
+c1.metric("PDFs", len(files))
+c2.metric("Pages", len(pages))
+c3.metric("Passages", len(passages))
+c4.metric("Pages without text", len(empty_pages))
+if len(files) > 1:
+    st.caption(" · ".join(f"**{name}**: {sum(p.source == name for p in pages)} pages" for name, _ in files))
 if empty_pages:
-    st.warning(f"No text found on pages {empty_pages}. They may be scanned images (OCR is not supported).")
+    st.warning(f"No text found on: {', '.join(empty_pages)}. They may be scanned images (OCR is not supported).")
 if not passages:
-    st.error("No text could be read from this PDF.")
+    st.error("No text could be read from these PDFs.")
     st.stop()
 
 with st.expander("Browse passages"):
-    page_no = st.selectbox("Page", sorted({p.page for p in passages}))
+    page_no = st.selectbox("Page", sorted({p.page for p in passages}), format_func=page_label)
     for p in (p for p in passages if p.page == page_no):
-        st.markdown(f"**{p.id}** · page {p.page} · chars {p.start}–{p.end}")
+        st.markdown(f"**{p.id}** · {page_label(p.page)} · chars {p.start}–{p.end}")
         st.write(p.text)
 
 # ---- sidebar: Gemini status -------------------------------------------------
@@ -132,11 +145,11 @@ else:
         try:
             with st.spinner("Gemini is writing the quiz..."):
                 st.session_state.generated = generate_quiz(passages, int(n_questions), int(seed))
-                st.session_state.generated_for = hash(pdf_bytes)
+                st.session_state.generated_for = source_key
         except (llm.LLMError, ValueError) as e:
             st.error(str(e))
             st.stop()
-    if st.session_state.get("generated_for") != hash(pdf_bytes):
+    if st.session_state.get("generated_for") != source_key:
         st.info("Click the button to let Gemini write a quiz from this chapter.")
         st.stop()
     mcqs = st.session_state.generated
@@ -156,13 +169,13 @@ with st.expander(f"{len(mcqs)} questions loaded: preview"):
 st.header("3. Verify")
 st.caption("Every answer is checked against the chapter, and every wrong option is checked for being a fair trap.")
 if st.button("Check every answer against the chapter", type="primary"):
-    st.session_state.checked_for = (hash(pdf_bytes), tuple(m.id + m.question for m in mcqs))
-if st.session_state.get("checked_for") != (hash(pdf_bytes), tuple(m.id + m.question for m in mcqs)):
+    st.session_state.checked_for = (source_key, tuple(m.id + m.question for m in mcqs))
+if st.session_state.get("checked_for") != (source_key, tuple(m.id + m.question for m in mcqs)):
     st.stop()
 
-index = build_index(pdf_bytes)
+index = build_index(files)
 passage_by_id = {p.id: p for p in passages}
-verify_key = (hash(pdf_bytes), tuple((m.id, m.question, tuple(m.options), m.answer_index) for m in mcqs))
+verify_key = (source_key, tuple((m.id, m.question, tuple(m.options), m.answer_index) for m in mcqs))
 if st.session_state.get("verified", (None,))[0] != verify_key:   # clicks elsewhere must not re-check the quiz
     with st.spinner("Finding the evidence for every answer and scoring every option..."):
         t0 = time.time()
@@ -211,12 +224,12 @@ tested, total, untested = cov_summary(cov)
 st.subheader("Chapter coverage")
 st.markdown(
     f"The quiz tests **{tested} of {total}** teaching pages."
-    + (f" Not tested: pages **{', '.join(map(str, untested))}**." if untested else " Every teaching page is tested.")
+    + (f" Not tested: **{', '.join(map(page_label, untested))}**." if untested else " Every teaching page is tested.")
 )
 tiles = []
 for p in cov:
     bg, fg, icon, word = TILE[p.status]
-    tip = f"Page {p.page}: {word}" + (f" ({', '.join(p.questions)})" if p.questions else "") \
+    tip = f"{page_label(p.page).capitalize()}: {word}" + (f" ({', '.join(p.questions)})" if p.questions else "") \
         + (f"\n{p.preview}…" if p.preview and p.status != "EXERCISES" else "")
     border = "1px dashed rgba(128,128,128,0.5)" if p.status == "EXERCISES" else "1px solid rgba(128,128,128,0.25)"
     tiles.append(
@@ -234,7 +247,7 @@ st.markdown(f"<div style='font-size:13px;margin-bottom:6px'>{legend}</div>"
             f"<div style='display:flex;flex-wrap:wrap;gap:2px'>{''.join(tiles)}</div>", unsafe_allow_html=True)
 with st.expander("Coverage as a table"):
     st.dataframe(
-        [{"Page": p.page, "Status": TILE[p.status][3], "Questions": ", ".join(p.questions), "Starts with": p.preview}
+        [{"Page": page_label(p.page), "Status": TILE[p.status][3], "Questions": ", ".join(p.questions), "Starts with": p.preview}
          for p in cov],
         hide_index=True, width="stretch",
     )
@@ -277,14 +290,14 @@ for mcq, rep in zip(mcqs, reports):
             cited = passage_by_id[mcq.source_passage]
             same = cited.page == r.page and cited.start <= r.end and r.start <= cited.end
             st.markdown(
-                f"**Generator says it used:** {cited.id} (page {cited.page}) · "
+                f"**Generator says it used:** {cited.id} ({page_label(cited.page)}) · "
                 + ("✅ the checker found its evidence in that same passage" if same
-                   else f"⚠️ the checker found its best evidence elsewhere (page {r.page})")
+                   else f"⚠️ the checker found its best evidence elsewhere ({page_label(r.page)})")
             )
             if mcq.explanation:
                 st.caption(f"Generator's reason: {mcq.explanation}")
         if r.evidence:
-            st.markdown(f"**Best evidence:** page {r.page}, characters {r.start}–{r.end}")
+            st.markdown(f"**Best evidence:** {page_label(r.page)}, characters {r.start}–{r.end}")
             st.markdown(highlight(index.pages[r.page].text, r.start, r.end), unsafe_allow_html=True)
             st.caption(
                 f"similarity {r.similarity:.2f} · supports {r.entailment:.2f} · "
@@ -352,7 +365,7 @@ for c in kept.values():
                 col.caption("Problems: " + ", ".join(f.replace("_", " ").lower() for f in rep.flags))
         g = c.after_report.grounding
         if g.evidence:
-            st.markdown(f"**Proof for the fixed version:** page {g.page}")
+            st.markdown(f"**Proof for the fixed version:** {page_label(g.page)}")
             st.markdown(highlight(index.pages[g.page].text, g.start, g.end, context=120), unsafe_allow_html=True)
         note = c.after.explanation.split("[fix:")[-1].rstrip("]").strip() if "[fix:" in c.after.explanation else ""
         if note:

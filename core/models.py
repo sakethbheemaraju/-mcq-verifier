@@ -14,8 +14,15 @@ class Passage:
 
 @dataclass
 class Page:
-    number: int  # starting at 1
+    number: int  # starting at 1; with several PDFs the pages are numbered on across all files
     text: str    # cleaned text; Passage.start/end refer to this string
+    source: str = ""       # file name this page came from
+    source_page: int = 0   # page number inside that file
+
+    @property
+    def label(self) -> str:
+        """'page 4 of chapter2.pdf' when the page came from a named file, else 'page 4'."""
+        return f"page {self.source_page} of {self.source}" if self.source else f"page {self.number}"
 
 
 @dataclass

@@ -84,8 +84,20 @@ def make_passages(pages: list[Page]) -> list[Passage]:
 
 
 def ingest(pdf_path) -> tuple[list[Page], list[Passage]]:
-    """The one function the rest of the app calls."""
+    """One PDF -> pages + passages."""
     pages = read_pages(pdf_path)
+    return pages, make_passages(pages)
+
+
+def ingest_many(files: list[tuple[str, object]]) -> tuple[list[Page], list[Passage]]:
+    """Several PDFs [(file name, path or file object), ...] -> ONE source to check quizzes against.
+    Pages are numbered on across the files (file 1: pages 1-22, file 2: pages 23-...), so everything that works
+    with page numbers keeps working; each page remembers its file and its own page number for display."""
+    pages: list[Page] = []
+    for name, pdf in files:
+        for p in read_pages(pdf):
+            pages.append(Page(number=len(pages) + 1, text=p.text, source=name if len(files) > 1 else "",
+                              source_page=p.number))
     return pages, make_passages(pages)
 
 

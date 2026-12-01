@@ -414,3 +414,8 @@ and a multilingual model are future work) · Cost? (verification is free and off
 - 2026-12-01: **README.md written** (pitch, flags, accuracy table, setup, PDF download note, eval commands, how it works,
   layout, stack, limits). Judge brief synced to current numbers (held-out 85%, 11/12 caught, 4/4 wrong keys).
   - Next: CSV export of the report, then the deck. Stretch: student mode.
+- 2026-12-01: **Several PDFs at once.** ingest_many() joins PDFs into one source: pages numbered on across files,
+  Page.source / source_page / .label ("page 4 of chapter2.pdf"); exercise section detected per file (coverage.py);
+  app uploader accept_multiple_files, cache keyed by (name, bytes) tuple, page_label() everywhere a page is shown.
+  Test: sample split into part1 (1-10) + part2 (11-22) -> 13/13 same verdict + page as the single file.
+  AppTest can't upload files: multi-file UI path checked via core only.
